@@ -64,7 +64,7 @@ GitPulse runs a **4-layer local credential scanner** across both diff hunks and 
    - Formula: $$H(X) = -\sum p(x) \log_2 p(x)$$
    - Measures randomness on quoted values and `ENV_VAR=...` strings of length `>= 20` characters.
    - If entropy `>= 3.7` bits/character, it flags `high_entropy_string` / `high_entropy_env_value`.
-   - **Smart False-Positive Filters:** Automatically ignores placeholders (`<your_key>`, `your_...`, `os.getenv(...)`, `[REDACTED_SECRET]`), SHA1/SHA256 hex hashes, UUIDs, file paths (`/var/log/...`), code filenames (`sdk.hpp`), `snake_case`/`kebab-case` identifiers, HTTP header names (`X-GitHub-Api-Version`), MIME types (`application/vnd.github+json`), f-string templates (`{var}`), regex patterns, and plain URLs without embedded passwords.
+   - **Smart False-Positive Filters:** Automatically ignores short/low-entropy placeholders (`dummy-key`, `your_api_key_here`, `<your_key>`, `os.getenv(...)`, `[REDACTED_SECRET]`) while still catching `>= 20`-character high-entropy (`>= 3.7` bits/char) strings that contain words like `example_` or `dummy`. Also excludes SHA1/SHA256 hex hashes, UUIDs, file paths (`/var/log/...`), code filenames (`sdk.hpp`), `snake_case`/`kebab-case` identifiers, HTTP header names (`X-GitHub-Api-Version`), MIME types (`application/vnd.github+json`), `--pretty=` Git format strings, f-string templates (`{var}`), regex patterns, and plain URLs without embedded passwords.
 
 #### How Redaction Protects You
 - Every detected token is stored in `findings` **only as a masked preview** (for example `sk-****`).

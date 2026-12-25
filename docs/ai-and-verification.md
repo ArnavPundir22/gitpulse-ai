@@ -59,3 +59,14 @@ After receiving Tier 1 or Tier 2 output, `_verify_cited_paths()` compares every 
   > `Filtered unmatched file reference(s): nonexistent.py`
 
 In GitHub Pull Request reports and the web console, this guarantees **Verified File References** always match actual modified files in the repository.
+
+---
+
+## Daily Achievement Digest & Commit Verification (`summarize_achievements`)
+
+The same 3-tier fallback pipeline (`Gemini -> Ollama -> Deterministic`) powers `gitpulse digest` and `POST /api/digest`:
+
+1. **Collected Inputs (`collect_daily_achievements`):** Combines recent `git log` commits (within `--since`), `DAILY_LOG.md` entries, and optional merged GitHub PR metadata.
+2. **Generated Outputs:** Produces `daily_summary`, bulleted `highlights`, a 3–5 line `linkedin_post`, an `x_post` trimmed to `<= 280` characters (`_trim_x_post`), a concise `standup_note`, and `cited_commits`.
+3. **Commit Grounding (`_verify_achievement_citations`):** Filters `cited_commits` strictly against the collected commit SHAs, moving any unmatched SHAs into `filtered_commits`.
+4. **Human Gate:** Drafts require explicit human review before being saved to `ACHIEVEMENTS.md` locally or checked off in the automated GitHub Digest Issue.
