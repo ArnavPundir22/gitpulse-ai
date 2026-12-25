@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 230" width="1120" height="230" role="img" aria-label="GitPulse 37 Automated Tests Coverage">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 230" width="1120" height="230" role="img" aria-label="GitPulse 38 Automated Tests Coverage">
   <rect width="1120" height="230" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="2"/>
   <rect x="0" y="0" width="1120" height="44" rx="14" fill="#0f172a"/>
   <rect x="0" y="24" width="1120" height="20" fill="#0f172a"/>
   <text x="26" y="28" fill="#ffffff" font-family="-apple-system, sans-serif" font-size="15" font-weight="700">
-    AUTOMATED TEST SUITE COVERAGE — 37 / 37 TESTS PASSING (-W error::ResourceWarning)
+    AUTOMATED TEST SUITE COVERAGE — 38 / 38 TESTS PASSING (-W error::ResourceWarning)
   </text>
 
   <!-- 5 Cards -->
@@ -15,7 +15,7 @@
   <text x="40" y="174" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">24KB diff &amp; push dry-run</text>
 
   <rect x="240" y="66" width="206" height="140" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
-  <text x="256" y="92" fill="#0f172a" font-family="ui-monospace, monospace" font-size="22" font-weight="800">12 Tests</text>
+  <text x="256" y="92" fill="#0f172a" font-family="ui-monospace, monospace" font-size="22" font-weight="800">13 Tests</text>
   <text x="256" y="114" fill="#16a34a" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">test_checks.py</text>
   <text x="256" y="138" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">AST/JS/TS/C++/JSON,</text>
   <text x="256" y="156" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">O(n²) loops, secrets &gt;550KB,</text>

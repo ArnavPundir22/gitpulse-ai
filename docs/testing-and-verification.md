@@ -2,28 +2,28 @@
 
 > [← Usage, Deployment & API](usage-and-deployment.md) · [Back to Docs Home](index.md)
 
-GitPulse ships with **37 automated unit and integration tests** written with Python's standard `unittest` module—covering edge cases across Git internals, multi-language static analysis, secret masking, AI fallback chains, GitHub Actions automation, daily achievement digests, and live HTTP server enforcement.
+GitPulse ships with **38 automated unit and integration tests** written with Python's standard `unittest` module—covering edge cases across Git internals, multi-language static analysis, secret masking, AI fallback chains, GitHub Actions automation, daily achievement digests, and live HTTP server enforcement.
 
 ---
 
 ## Running Verification Locally
 
 ```bash
-# Run everything: Python syntax compile + Bash lint + all 37 tests (strict ResourceWarning check)
+# Run everything: Python syntax compile + Bash lint + all 38 tests (strict ResourceWarning check)
 ./scripts/verify.sh
 
 # Or run targeted suites via Makefile
 make lint              # py_compile + bash -n
-make test-unit         # 31 unit tests (core, providers, automation)
+make test-unit         # 32 unit tests (core, providers, automation)
 make test-integration  # 6 live HTTP server integration tests
-make test              # Full suite (37 tests)
+make test              # Full suite (38 tests)
 ```
 
 > All tests run with `-W error::ResourceWarning` to guarantee zero unclosed sockets, file handles, or HTTP error streams.
 
 ---
 
-## Complete Test Coverage Matrix (37 Tests)
+## Complete Test Coverage Matrix (38 Tests)
 
 ![Automated Test Suite Coverage](assets/test-coverage.svg)
 
@@ -40,7 +40,7 @@ make test              # Full suite (37 tests)
 | `test_commit_dry_run_push_real_push_and_daily_log` | Verifies local commit, `dry_run` push, real push to a bare remote, and repeated `DAILY_LOG.md` appends. |
 | `test_collect_daily_achievements_and_write_achievements_file` | Collects daily commits and `DAILY_LOG.md` entries and verifies idempotent same-day `ACHIEVEMENTS.md` updates. |
 
-### 2. Static Checks, Secrets & Test Gate — [`tests/unit/test_checks.py`](../tests/unit/test_checks.py) (`12` tests)
+### 2. Static Checks, Secrets & Test Gate — [`tests/unit/test_checks.py`](../tests/unit/test_checks.py) (`13` tests)
 | Test Name | What Edge Case It Verifies |
 |---|---|
 | `test_syntax_error_exact_lineno_blocks_commit` | Catches Python `SyntaxError` with exact file and line number (`4`) and marks `blocked=True`. |
@@ -55,6 +55,7 @@ make test              # Full suite (37 tests)
 | `test_test_gate_pass_fail_timeout_and_skip` | Verifies `SKIP` (no tests), `PASS`, `FAIL` blocking, timeout handling, and missing-binary handling. |
 | `test_multilang_js_ts_cpp_and_json_checks` | Checks `.js`, `.ts`, `.cpp`, and `.json`: comment-aware `O(n^2)` warnings, function detection, missing-header tolerance in C++, and syntax error blocking. |
 | `test_node_package_json_test_gate` | Auto-detects `package.json` (`node --test`), passing on valid assertions and blocking commits on failed assertions. |
+| `test_high_entropy_secret_with_example_substring_not_bypassed` | Ensures high-entropy secrets containing words like `example_` still trigger blocking, while short/low-entropy placeholders remain allowed. |
 
 ### 3. 3-Tier Summarizer & Path Validation — [`tests/unit/test_summarizer.py`](../tests/unit/test_summarizer.py) (`6` tests)
 | Test Name | What Edge Case It Verifies |

@@ -10,7 +10,7 @@ GitPulse can be used in **three independent ways**: inside **GitHub Actions**, a
 
 ### Option A — Directly in This Repository
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) triggers automatically on every `pull_request` and `push`:
-- On **`push` to `main`**, `workflow_dispatch`, or daily `schedule`: Runs `./scripts/verify.sh` (all 37 tests) and `python3 -m gitpulse digest --repo . --post-issue --out ACHIEVEMENTS.md`—creating/updating today's **GitHub Issue** (`Daily Achievement Digest — YYYY-MM-DD`), writing the report to **Actions Job Summary**, and uploading `ACHIEVEMENTS.md` as an artifact.
+- On **`push` to `main`**, `workflow_dispatch`, or daily `schedule`: Runs `./scripts/verify.sh` (all 38 tests) and `python3 -m gitpulse digest --repo . --post-issue --out ACHIEVEMENTS.md`—creating/updating today's **GitHub Issue** (`Daily Achievement Digest — YYYY-MM-DD`), writing the report to **Actions Job Summary**, and uploading `ACHIEVEMENTS.md` as an artifact.
 - On **any `pull_request` or feature branch `push`**: Runs `./scripts/verify.sh` **and** `python3 -m gitpulse analyze --repo . --post-pr --report-out .gitpulse-report.json`:
   - Computes the diff against the target branch (`GITHUB_BASE_REF` / `pull_request.base.sha` / `before` SHA).
   - Writes a clean Markdown report to the GitHub Actions **Job Summary**.

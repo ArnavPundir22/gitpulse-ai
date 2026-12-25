@@ -31,7 +31,7 @@ When developers push code or open Pull Requests on GitHub, three mistakes happen
 | **[2. Workflow & Checks Deep Dive](workflow-and-checks.md)** | How Git diffing, Python AST, multi-language brace checks, Shannon entropy math, and the test runner work step by step. | Anyone wanting to understand the algorithms |
 | **[3. AI Summary & Verification](ai-and-verification.md)** | How the 3-tier fallback (`Gemini -> Ollama -> Deterministic`), prompt masking, and file-reference validation work. | Engineers tuning prompts & offline behavior |
 | **[4. Usage, Deployment & API](usage-and-deployment.md)** | How to drop GitPulse into any GitHub repo, install automatic local `pre-commit` hooks, run the Web Console, and call HTTP endpoints. | Users deploying GitPulse in real projects |
-| **[5. Tests & Verification Suite](testing-and-verification.md)** | Complete walkthrough of all 37 unit and integration tests, sandbox fixtures, and CI checks. | Contributors & QA verification |
+| **[5. Tests & Verification Suite](testing-and-verification.md)** | Complete walkthrough of all 38 unit and integration tests, sandbox fixtures, and CI checks. | Contributors & QA verification |
 | **[Quick Operations Sheet](operations.md)** | Compact environment variable and CLI command cheat sheet. | Fast day-to-day lookup |
 
 ---

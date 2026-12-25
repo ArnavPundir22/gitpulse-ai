@@ -86,11 +86,20 @@ def _is_placeholder(val: str) -> bool:
     low = val.lower().strip()
     if not low or low in _TYPE_WORDS:
         return True
+    if "[redacted_secret]" in low:
+        return True
     if low.startswith(("os.getenv", "os.environ", "process.env", "${", "{{")):
         return True
     if (low.startswith("<") and low.endswith(">")) or (low.startswith("{") and low.endswith("}")):
         return True
-    return any(hint in low for hint in _PLACEHOLDER_HINTS) or set(low) <= {"*", "x", "-"}
+    if set(low) <= {"*", "x", "-", "_"}:
+        return True
+    if any(hint in low for hint in _PLACEHOLDER_HINTS):
+        # Do not whitelist high-entropy 20+ char secrets just for containing words like example_ or dummy.
+        if len(val) >= SECRET_MIN_LEN and shannon_entropy(val) >= SECRET_ENTROPY_THRESHOLD:
+            return False
+        return True
+    return False
 
 
 def _is_false_positive_entropy_candidate(val: str) -> bool:
@@ -103,6 +112,8 @@ def _is_false_positive_entropy_candidate(val: str) -> bool:
     if (_PATH_RE.match(val) or _CODE_FILENAME_RE.match(val) or _MIME_TYPE_RE.match(val)) and "=" not in val and ":" not in val:
         return True
     if _LOWER_IDENT_RE.match(val) or _HTTP_HEADER_RE.match(val):
+        return True
+    if val.startswith("--pretty="):
         return True
     if _TEMPLATE_BRACES_RE.search(val) or _REGEX_LIKE_RE.search(val) or "\\x" in val or "\\n" in val:
         return True

@@ -9,7 +9,7 @@
 [![CI](https://github.com/ArnavPundir22/gitpulse-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ArnavPundir22/gitpulse-ai/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-000000?style=flat-square&logo=python&logoColor=white)
 ![Zero Dependencies](https://img.shields.io/badge/Runtime_Deps-Zero_(Stdlib)-18181b?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-37_Passing-111111?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-38_Passing-111111?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)
 
 *Catch leaked API keys, syntax errors, slow nested loops, and failing tests automatically—before code is ever committed or merged.*
@@ -201,7 +201,7 @@ make sandbox SCENARIO=failing_test  # broken unit test fixture
 <summary><strong>Configuration &amp; Verification Commands</strong></summary>
 
 - Declarative defaults live in [`configs/default.toml`](configs/default.toml) and can be overridden via `.env` or environment variables (`GEMINI_API_KEY`, `GEMINI_MODEL`, `OLLAMA_URL`, `OLLAMA_MODEL`, `GITPULSE_HOST`, `GITPULSE_PORT`).
-- Run the full verification suite (`py_compile`, `bash -n`, and all **37 unit & integration tests** under `-W error::ResourceWarning`):
+- Run the full verification suite (`py_compile`, `bash -n`, and all **38 unit & integration tests** under `-W error::ResourceWarning`):
 
 ```bash
 ./scripts/verify.sh
@@ -222,7 +222,7 @@ Explore the complete multi-page documentation inside [`docs/`](docs/index.md):
 | **[2. Workflow & Deterministic Checks](docs/workflow-and-checks.md)** | Git diffing, Python AST DFS, brace tokenizer, Shannon entropy math, and test gates |
 | **[3. AI Summary & Verification](docs/ai-and-verification.md)** | Gemini → Ollama → Deterministic fallback, masked prompts, and citation validation |
 | **[4. Usage, Deployment & API](docs/usage-and-deployment.md)** | GitHub Actions setup, `pre-commit` hooks, Web Console, CLI, and REST API |
-| **[5. Tests & Verification Suite](docs/testing-and-verification.md)** | Detailed breakdown of all 37 unit and integration tests across 5 suites |
+| **[5. Tests & Verification Suite](docs/testing-and-verification.md)** | Detailed breakdown of all 38 unit and integration tests across 5 suites |
 
 ---
 

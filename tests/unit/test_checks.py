@@ -498,6 +498,40 @@ class TestChecks(unittest.TestCase):
         self.assertEqual(fail_res["tests"]["status"], "FAIL")
         self.assertTrue(fail_res["blocked"])
 
+    def test_high_entropy_secret_with_example_substring_not_bypassed(self) -> None:
+        # Realistic custom key containing "example_" with high entropy must still block,
+        # while short/low-entropy placeholders remain allowed.
+        high_ent_fake = "ski-example_" + "9876543210abcdefXY"
+        diff_blocked = "\n".join(
+            [
+                "diff --git a/cfg.py b/cfg.py",
+                "new file mode 100644",
+                "--- /dev/null",
+                "+++ b/cfg.py",
+                "@@ -0,0 +1,2 @@",
+                f'+API_KEY = "{high_ent_fake}"',
+            ]
+        )
+        blocked_res = scan_secrets_and_mask(diff_blocked)
+        self.assertFalse(blocked_res["passed"])
+        self.assertIn("[REDACTED_SECRET]", blocked_res["masked_diff"])
+        self.assertNotIn(high_ent_fake, blocked_res["masked_diff"])
+
+        diff_placeholder = "\n".join(
+            [
+                "diff --git a/cfg.py b/cfg.py",
+                "new file mode 100644",
+                "--- /dev/null",
+                "+++ b/cfg.py",
+                "@@ -0,0 +1,2 @@",
+                '+API_KEY = "dummy-key"',
+                '+OTHER_KEY = "your_api_key_here"',
+            ]
+        )
+        ok_res = scan_secrets_and_mask(diff_placeholder)
+        self.assertTrue(ok_res["passed"])
+        self.assertEqual(ok_res["findings"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
