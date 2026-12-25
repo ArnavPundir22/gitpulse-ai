@@ -7,7 +7,11 @@ import json
 import sys
 from pathlib import Path
 
-from gitpulse.automation.runner import install_pre_commit_hook, run_ci_analysis
+from gitpulse.automation.runner import (
+    install_pre_commit_hook,
+    run_ci_analysis,
+    run_daily_digest,
+)
 from gitpulse.automation.sandbox import DEFAULT_SANDBOX_REPO, SCENARIOS, reset_sandbox_repo
 from gitpulse.core.checks import run_all_checks
 from gitpulse.core.git_ops import GitOpsError, get_repo_snapshot, validate_repo
@@ -43,6 +47,17 @@ def main(argv: list[str] | None = None) -> int:
     p_sb = sub.add_parser("sandbox", help="Create or reset a local fixture repository for testing")
     p_sb.add_argument("--scenario", choices=SCENARIOS, default="clean")
     p_sb.add_argument("--dir", default=str(DEFAULT_SANDBOX_REPO))
+
+    p_dig = sub.add_parser(
+        "digest",
+        help="Collect daily commits/logs and draft achievement & social media updates",
+    )
+    p_dig.add_argument("--repo", default=".")
+    p_dig.add_argument("--since", default="24 hours ago")
+    p_dig.add_argument("--limit", type=int, default=25)
+    p_dig.add_argument("--offline", action="store_true")
+    p_dig.add_argument("--post-issue", action="store_true")
+    p_dig.add_argument("--out", default=None)
 
     args = parser.parse_args(argv)
     try:
@@ -88,6 +103,18 @@ def main(argv: list[str] | None = None) -> int:
             result = reset_sandbox_repo(scenario=args.scenario, target_dir=Path(args.dir))
             print(json.dumps(result, indent=2))
             return 0
+
+        if args.cmd == "digest":
+            code, _, md = run_daily_digest(
+                repo_path=args.repo,
+                since=args.since,
+                limit=args.limit,
+                offline=args.offline,
+                post_issue=args.post_issue,
+                write_md=args.out,
+            )
+            print(md)
+            return code
     except (GitOpsError, RuntimeError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2

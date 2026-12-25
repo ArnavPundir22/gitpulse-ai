@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 230" width="1120" height="230" role="img" aria-label="GitPulse 33 Automated Tests Coverage">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 230" width="1120" height="230" role="img" aria-label="GitPulse 37 Automated Tests Coverage">
   <rect width="1120" height="230" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="2"/>
   <rect x="0" y="0" width="1120" height="44" rx="14" fill="#0f172a"/>
   <rect x="0" y="24" width="1120" height="20" fill="#0f172a"/>
   <text x="26" y="28" fill="#ffffff" font-family="-apple-system, sans-serif" font-size="15" font-weight="700">
-    AUTOMATED TEST SUITE COVERAGE — 33 / 33 TESTS PASSING (-W error::ResourceWarning)
+    AUTOMATED TEST SUITE COVERAGE — 37 / 37 TESTS PASSING (-W error::ResourceWarning)
   </text>
 
   <!-- 5 Cards -->
   <rect x="24" y="66" width="202" height="140" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
-  <text x="40" y="92" fill="#0f172a" font-family="ui-monospace, monospace" font-size="22" font-weight="800">8 Tests</text>
+  <text x="40" y="92" fill="#0f172a" font-family="ui-monospace, monospace" font-size="22" font-weight="800">9 Tests</text>
   <text x="40" y="114" fill="#16a34a" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">test_git_ops.py</text>
   <text x="40" y="138" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">Unborn/detached HEAD,</text>
   <text x="40" y="156" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">path traversal, binaries,</text>
@@ -22,23 +22,23 @@
   <text x="256" y="174" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">pytest, unittest &amp; npm test</text>
 
   <rect x="460" y="66" width="202" height="140" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
-  <text x="476" y="92" fill="#0f172a" font-family="ui-monospace, monospace" font-size="22" font-weight="800">5 Tests</text>
+  <text x="476" y="92" fill="#0f172a" font-family="ui-monospace, monospace" font-size="22" font-weight="800">6 Tests</text>
   <text x="476" y="114" fill="#16a34a" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">test_summarizer.py</text>
   <text x="476" y="138" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">.env secret safety,</text>
   <text x="476" y="156" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">Gemini -&gt; Ollama -&gt; Rules,</text>
-  <text x="476" y="174" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">file reference guardrail</text>
+  <text x="476" y="174" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">citation &amp; digest checks</text>
 
   <rect x="676" y="66" width="204" height="140" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
-  <text x="692" y="92" fill="#0f172a" font-family="ui-monospace, monospace" font-size="22" font-weight="800">3 Tests</text>
+  <text x="692" y="92" fill="#0f172a" font-family="ui-monospace, monospace" font-size="22" font-weight="800">4 Tests</text>
   <text x="692" y="114" fill="#16a34a" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">test_runner.py</text>
   <text x="692" y="138" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">PR base_ref diff,</text>
-  <text x="692" y="156" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">PR comment upsert,</text>
+  <text x="692" y="156" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">PR comment &amp; Issue upsert,</text>
   <text x="692" y="174" fill="#475569" font-family="-apple-system, sans-serif" font-size="11.5">pre-commit hook blocking</text>
 
   <rect x="894" y="66" width="202" height="140" rx="8" fill="#0f172a"/>
-  <text x="910" y="92" fill="#ffffff" font-family="ui-monospace, monospace" font-size="22" font-weight="800">5 Tests</text>
+  <text x="910" y="92" fill="#ffffff" font-family="ui-monospace, monospace" font-size="22" font-weight="800">6 Tests</text>
   <text x="910" y="114" fill="#4ade80" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">test_server.py (E2E)</text>
   <text x="910" y="138" fill="#cbd5e1" font-family="-apple-system, sans-serif" font-size="11.5">Live HTTP server,</text>
   <text x="910" y="156" fill="#cbd5e1" font-family="-apple-system, sans-serif" font-size="11.5">409 defense-in-depth,</text>
-  <text x="910" y="174" fill="#cbd5e1" font-family="-apple-system, sans-serif" font-size="11.5">commit, push &amp; log_only</text>
+  <text x="910" y="174" fill="#cbd5e1" font-family="-apple-system, sans-serif" font-size="11.5">commit, push &amp; digest save</text>
 </svg>

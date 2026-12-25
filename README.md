@@ -9,7 +9,7 @@
 [![CI](https://github.com/ArnavPundir22/gitpulse-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ArnavPundir22/gitpulse-ai/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-000000?style=flat-square&logo=python&logoColor=white)
 ![Zero Dependencies](https://img.shields.io/badge/Runtime_Deps-Zero_(Stdlib)-18181b?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-33_Passing-111111?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-37_Passing-111111?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/License-MIT-3f3f46?style=flat-square)
 
 *Catch leaked API keys, syntax errors, slow nested loops, and failing tests automatically—before code is ever committed or merged.*
@@ -63,6 +63,7 @@ on: [pull_request]
 permissions:
   contents: read
   pull-requests: write
+  issues: write
 
 jobs:
   check:
@@ -75,6 +76,8 @@ jobs:
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }} # optional; falls back cleanly if omitted
 ```
+
+In this repository, `.github/workflows/ci.yml` also runs a **Daily Achievement & Social Digest** on `main` pushes, manual `workflow_dispatch`, and daily `schedule`—posting/updating a structured **GitHub Issue** (`Daily Achievement Digest — YYYY-MM-DD`), rendering the report in **Actions Job Summary**, and uploading `ACHIEVEMENTS.md` as an artifact.
 
 ### 2. Automatic Local `pre-commit` Hook (Before You Commit)
 ```bash
@@ -161,6 +164,9 @@ Install the `gitpulse` command (`make install`) or run with `PYTHONPATH=src pyth
 # Analyze a branch/PR diff and print or post Markdown report
 python3 -m gitpulse analyze --repo . --base main [--post-pr] [--offline] [--report-out .gitpulse-report.json]
 
+# Generate daily achievement digest & social media drafts (Issue + ACHIEVEMENTS.md)
+python3 -m gitpulse digest --repo . --since "24 hours ago" [--post-issue] [--offline] [--out ACHIEVEMENTS.md]
+
 # Install or run automatic pre-commit checks
 python3 -m gitpulse install-hook /path/to/repo [--force]
 python3 -m gitpulse pre-commit --repo /path/to/repo
@@ -186,6 +192,8 @@ make sandbox SCENARIO=failing_test  # broken unit test fixture
 | `GET /api/health` | Returns service status, version (`1.0.0`), and default repository path. |
 | `POST /api/scan` | Accepts `{"repo_path"?: str, "offline"?: bool}`. Returns snapshot (with `masked_diff`), check results, and summary. |
 | `POST /api/approve` | Accepts `{"repo_path"?: str, "action": "commit"\|"commit_push"\|"log_only"\|"reject", "commit_msg"?: str, "daily_update"?: str}`. Re-runs safety checks server-side (returning `409` if blocked) before committing, pushing, or updating `DAILY_LOG.md`. |
+| `POST /api/digest` | Accepts `{"repo_path"?: str, "since"?: str, "offline"?: bool}`. Collects recent Git commits and `DAILY_LOG.md` entries and drafts LinkedIn, X, and standup summaries. |
+| `POST /api/digest/approve` | Accepts `{"repo_path"?: str, "action": "save"\|"reject", "daily_summary"?: str, "linkedin_post"?: str, "x_post"?: str, "standup_note"?: str}`. Writes approved drafts to `ACHIEVEMENTS.md`. |
 
 </details>
 
@@ -193,7 +201,7 @@ make sandbox SCENARIO=failing_test  # broken unit test fixture
 <summary><strong>Configuration &amp; Verification Commands</strong></summary>
 
 - Declarative defaults live in [`configs/default.toml`](configs/default.toml) and can be overridden via `.env` or environment variables (`GEMINI_API_KEY`, `GEMINI_MODEL`, `OLLAMA_URL`, `OLLAMA_MODEL`, `GITPULSE_HOST`, `GITPULSE_PORT`).
-- Run the full verification suite (`py_compile`, `bash -n`, and all **33 unit & integration tests** under `-W error::ResourceWarning`):
+- Run the full verification suite (`py_compile`, `bash -n`, and all **37 unit & integration tests** under `-W error::ResourceWarning`):
 
 ```bash
 ./scripts/verify.sh
@@ -214,7 +222,7 @@ Explore the complete multi-page documentation inside [`docs/`](docs/index.md):
 | **[2. Workflow & Deterministic Checks](docs/workflow-and-checks.md)** | Git diffing, Python AST DFS, brace tokenizer, Shannon entropy math, and test gates |
 | **[3. AI Summary & Verification](docs/ai-and-verification.md)** | Gemini → Ollama → Deterministic fallback, masked prompts, and citation validation |
 | **[4. Usage, Deployment & API](docs/usage-and-deployment.md)** | GitHub Actions setup, `pre-commit` hooks, Web Console, CLI, and REST API |
-| **[5. Tests & Verification Suite](docs/testing-and-verification.md)** | Detailed breakdown of all 33 unit and integration tests across 5 suites |
+| **[5. Tests & Verification Suite](docs/testing-and-verification.md)** | Detailed breakdown of all 37 unit and integration tests across 5 suites |
 
 ---
 

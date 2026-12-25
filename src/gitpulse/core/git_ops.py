@@ -498,3 +498,150 @@ def append_daily_log(repo_path: str | Path, entry: dict) -> str:
             fh.write("\n".join(lines))
 
     return str(log_path)
+
+
+def get_recent_commits(
+    repo_path: str | Path, since: str = "24 hours ago", limit: int = 25
+) -> list[dict]:
+    """Return recent commits with touched files within the requested time window."""
+    root = validate_repo(repo_path)
+    if _run_git(root, ["rev-parse", "--verify", "HEAD"]).returncode != 0:
+        return []
+
+    bounded_limit = max(1, min(int(limit), 100))
+    args = [
+        "log",
+        f"-n{bounded_limit}",
+        "--date=iso-strict",
+        "--name-only",
+        "--pretty=format:__GITPULSE_COMMIT__%x1f%h%x1f%an%x1f%ad%x1f%s",
+    ]
+    clean_since = (since or "").strip()
+    if clean_since and clean_since.lower() != "all":
+        args.append(f"--since={clean_since}")
+
+    res = _run_git(root, args)
+    if res.returncode != 0:
+        raise GitOpsError(
+            "git_log_failed", res.stderr.strip() or "git log failed."
+        )
+
+    commits: list[dict] = []
+    current: dict | None = None
+    seen_files: set[str] = set()
+
+    for line in res.stdout.splitlines():
+        if line.startswith("__GITPULSE_COMMIT__\x1f"):
+            parts = line.split("\x1f", 4)
+            if len(parts) == 5:
+                current = {
+                    "sha": parts[1],
+                    "author": parts[2],
+                    "date": parts[3],
+                    "subject": parts[4],
+                    "files": [],
+                }
+                seen_files = set()
+                commits.append(current)
+            continue
+
+        file_path = line.strip()
+        if current is not None and file_path and file_path not in seen_files:
+            seen_files.add(file_path)
+            current["files"].append(file_path)
+
+    return commits
+
+
+def _read_daily_log_entries(log_path: Path, limit: int = 15) -> list[dict]:
+    """Parse newest entries from DAILY_LOG.md without loading unbounded history."""
+    if not log_path.is_file():
+        return []
+
+    raw = log_path.read_text(encoding="utf-8", errors="replace")
+    if raw.startswith("# Daily Engineering Log"):
+        _, _, raw = raw.partition("\n\n")
+
+    entries: list[dict] = []
+    for block in raw.split("\n---"):
+        lines = [ln.strip() for ln in block.strip().splitlines() if ln.strip()]
+        if not lines:
+            continue
+        heading = lines[0][3:].strip() if lines[0].startswith("## ") else lines[0]
+        body_lines = [
+            ln
+            for ln in lines[1:]
+            if not ln.startswith("**Cited Files:**") and not ln.startswith("**Risk Notes:**")
+        ]
+        summary = " ".join(body_lines).strip()
+        if heading or summary:
+            entries.append({"heading": heading, "summary": summary})
+
+    return list(reversed(entries[-max(1, limit) :]))
+
+
+def collect_daily_achievements(
+    repo_path: str | Path, since: str = "24 hours ago", limit: int = 25
+) -> dict:
+    """Collect recent commits and DAILY_LOG.md entries for daily achievement digests."""
+    root = validate_repo(repo_path)
+
+    sym_res = _run_git(root, ["symbolic-ref", "-q", "--short", "HEAD"])
+    if sym_res.returncode == 0 and sym_res.stdout.strip():
+        branch = sym_res.stdout.strip()
+    else:
+        sha_res = _run_git(root, ["rev-parse", "--short", "HEAD"])
+        branch = f"HEAD ({sha_res.stdout.strip()})" if sha_res.returncode == 0 else "HEAD"
+
+    commits = get_recent_commits(root, since=since, limit=limit)
+    log_entries = _read_daily_log_entries(root / "DAILY_LOG.md", limit=15)
+
+    touched_files: list[str] = []
+    seen_files: set[str] = set()
+    for commit in commits:
+        for fp in commit.get("files", []):
+            if fp not in seen_files:
+                seen_files.add(fp)
+                touched_files.append(fp)
+
+    return {
+        "repo_path": str(root),
+        "branch": branch,
+        "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "since": since,
+        "commits": commits,
+        "daily_log_entries": log_entries,
+        "github_prs": [],
+        "touched_files": touched_files,
+        "has_activity": bool(commits or log_entries),
+    }
+
+
+def write_achievements_file(
+    repo_path: str | Path, markdown_section: str, date_label: str | None = None
+) -> str:
+    """Create or idempotently update today's section in ACHIEVEMENTS.md."""
+    root = validate_repo(repo_path)
+    out_path = root / "ACHIEVEMENTS.md"
+    day = (date_label or datetime.now(timezone.utc).strftime("%Y-%m-%d")).strip()
+    start_tag = f"<!-- gitpulse-achievements:{day} -->"
+    end_tag = f"<!-- /gitpulse-achievements:{day} -->"
+    section = markdown_section.strip()
+    block = f"{start_tag}\n{section}\n{end_tag}"
+
+    if not out_path.exists():
+        out_path.write_text(f"# Daily Achievements\n\n{block}\n", encoding="utf-8")
+        return str(out_path)
+
+    existing = out_path.read_text(encoding="utf-8", errors="replace")
+    pattern = re.compile(
+        re.escape(start_tag) + r".*?" + re.escape(end_tag), re.DOTALL
+    )
+    if pattern.search(existing):
+        updated = pattern.sub(lambda _m: block, existing, count=1)
+        out_path.write_text(updated, encoding="utf-8")
+        return str(out_path)
+
+    sep = "\n---\n\n" if existing.strip() else ""
+    out_path.write_text(existing.rstrip() + sep + block + "\n", encoding="utf-8")
+    return str(out_path)

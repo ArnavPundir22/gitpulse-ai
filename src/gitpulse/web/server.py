@@ -9,16 +9,19 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from gitpulse import __version__, load_dotenv
+from gitpulse.automation.runner import format_digest_markdown
 from gitpulse.config import load_settings
 from gitpulse.core.checks import run_all_checks
 from gitpulse.core.git_ops import (
     GitOpsError,
     append_daily_log,
+    collect_daily_achievements,
     commit_and_push,
     get_repo_snapshot,
     validate_repo,
+    write_achievements_file,
 )
-from gitpulse.providers.summarizer import summarize_changes
+from gitpulse.providers.summarizer import summarize_achievements, summarize_changes
 
 _INDEX_PATH = Path(__file__).with_name("static") / "index.html"
 _MAX_BODY_BYTES = 1_048_576
@@ -110,7 +113,7 @@ class GitPulseHandler(BaseHTTPRequestHandler):
             )
             return
 
-        if path in ("/api/scan", "/api/approve"):
+        if path in ("/api/scan", "/api/approve", "/api/digest", "/api/digest/approve"):
             _json_response(
                 self, 405, {"error": "method_not_allowed", "message": "Use POST."}
             )
@@ -120,7 +123,7 @@ class GitPulseHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         path = urlparse(self.path).path
-        if path not in ("/api/scan", "/api/approve"):
+        if path not in ("/api/scan", "/api/approve", "/api/digest", "/api/digest/approve"):
             if path in ("/", "/api/health"):
                 _json_response(
                     self, 405, {"error": "method_not_allowed", "message": "Use GET."}
@@ -142,6 +145,10 @@ class GitPulseHandler(BaseHTTPRequestHandler):
                 self._handle_scan(data)
             elif path == "/api/approve":
                 self._handle_approve(data)
+            elif path == "/api/digest":
+                self._handle_digest(data)
+            elif path == "/api/digest/approve":
+                self._handle_digest_approve(data)
         except GitOpsError as exc:
             _json_response(self, 400, {"error": exc.code, "message": exc.message})
         except Exception as exc:  # pragma: no cover
@@ -316,6 +323,102 @@ class GitPulseHandler(BaseHTTPRequestHandler):
                 "log_written": True,
                 "log_path": log_path,
                 "checks": checks,
+            },
+        )
+
+    def _handle_digest(self, data: dict) -> None:
+        offline = bool(data.get("offline", False))
+        since = str(data.get("since") or "24 hours ago").strip() or "24 hours ago"
+        root = self._resolve_repo_input(data)
+        achievements = collect_daily_achievements(root, since=since)
+        digest = summarize_achievements(achievements, offline=offline)
+        markdown = format_digest_markdown(
+            {"repo_path": str(root), "achievements": achievements, "digest": digest}
+        )
+        _json_response(
+            self,
+            200,
+            {
+                "repo_path": str(root),
+                "achievements": achievements,
+                "digest": digest,
+                "markdown": markdown,
+            },
+        )
+
+    def _handle_digest_approve(self, data: dict) -> None:
+        action = str(data.get("action") or "").strip()
+        if action not in ("save", "reject"):
+            _json_response(
+                self,
+                400,
+                {
+                    "error": "invalid_action",
+                    "message": "action must be one of: save, reject.",
+                },
+            )
+            return
+
+        root = self._resolve_repo_input(data)
+        if action == "reject":
+            _json_response(
+                self,
+                200,
+                {
+                    "action": "reject",
+                    "status": "rejected",
+                    "saved": False,
+                    "message": "Achievement digest discarded; ACHIEVEMENTS.md left untouched.",
+                },
+            )
+            return
+
+        daily_summary = str(data.get("daily_summary") or "").strip()
+        linkedin_post = str(data.get("linkedin_post") or "").strip()
+        x_post = str(data.get("x_post") or "").strip()
+        standup_note = str(data.get("standup_note") or "").strip()
+        if not (daily_summary or linkedin_post or x_post or standup_note):
+            _json_response(
+                self,
+                400,
+                {
+                    "error": "empty_digest",
+                    "message": "Digest summary or social draft cannot be empty.",
+                },
+            )
+            return
+
+        raw_highlights = data.get("highlights")
+        highlights = (
+            [str(x).strip() for x in raw_highlights if str(x).strip()]
+            if isinstance(raw_highlights, list)
+            else []
+        )
+        day = str(data.get("date") or "").strip() or None
+        lines = [f"## Approved Daily Achievement Digest — {day or 'Latest'}", ""]
+        if daily_summary:
+            lines.extend(["### Daily Progress Summary", "", daily_summary, ""])
+        if highlights:
+            lines.append("### Key Achievements")
+            lines.extend(f"- {item}" for item in highlights)
+            lines.append("")
+        if linkedin_post:
+            lines.extend(["### Approved LinkedIn Draft", "```text", linkedin_post, "```", ""])
+        if x_post:
+            lines.extend(["### Approved X / Twitter Draft", "```text", x_post, "```", ""])
+        if standup_note:
+            lines.extend(["### Approved Standup Note", "```text", standup_note, "```", ""])
+
+        out_path = write_achievements_file(root, "\n".join(lines), date_label=day)
+        _json_response(
+            self,
+            200,
+            {
+                "action": "save",
+                "status": "saved",
+                "saved": True,
+                "achievements_path": out_path,
+                "message": f"Saved approved daily achievements to {out_path}.",
             },
         )
 

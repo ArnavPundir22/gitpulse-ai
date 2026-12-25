@@ -6,10 +6,19 @@ on:
   push:
     branches:
       - "**"
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Commit collection window (e.g. 24 hours ago, 7 days ago, all)"
+        required: false
+        default: "24 hours ago"
+  schedule:
+    - cron: "30 13 * * *"
 
 permissions:
   contents: read
   pull-requests: write
+  issues: write
 
 jobs:
   verify:
@@ -42,3 +51,18 @@ jobs:
         with:
           name: gitpulse-report
           path: .gitpulse-report.json
+
+      - name: Generate Daily Achievement & Social Digest
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          PYTHONPATH: src
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 -m gitpulse digest --repo . --since "${{ github.event.inputs.since || '24 hours ago' }}" --post-issue --out ACHIEVEMENTS.md
+
+      - name: Upload Daily Achievements Artifact
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitpulse-daily-achievements
+          path: ACHIEVEMENTS.md

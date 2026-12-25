@@ -20,7 +20,10 @@ if str(SRC_DIR) not in sys.path:
 
 from gitpulse import load_dotenv  # noqa: E402
 from gitpulse.core.checks import scan_secrets_and_mask  # noqa: E402
-from gitpulse.providers.summarizer import summarize_changes  # noqa: E402
+from gitpulse.providers.summarizer import (  # noqa: E402
+    summarize_achievements,
+    summarize_changes,
+)
 
 
 class _MockHTTPResponse:
@@ -330,6 +333,69 @@ class TestSummarizer(unittest.TestCase):
         )
         self.assertEqual(res["provider"], "none")
         self.assertEqual(res["commit_msg"], "")
+
+    def test_summarize_achievements_fallback_and_citation_filter(self) -> None:
+        empty = summarize_achievements(
+            {"commits": [], "daily_log_entries": [], "github_prs": []},
+            offline=True,
+        )
+        self.assertEqual(empty["provider"], "none")
+
+        achievements = {
+            "branch": "main",
+            "date": "2026-12-25",
+            "since": "24 hours ago",
+            "commits": [
+                {"sha": "a1b2c3d", "subject": "feat: add digest collector", "files": ["git_ops.py"]},
+            ],
+            "daily_log_entries": [
+                {"heading": "2026-12-25 — main", "summary": "Wired achievement summary."}
+            ],
+            "github_prs": [],
+            "touched_files": ["git_ops.py"],
+            "has_activity": True,
+        }
+
+        ollama_state = {
+            "requests": [],
+            "response": {
+                "response": json.dumps(
+                    {
+                        "daily_summary": "Shipped achievement collector and summary pipeline.",
+                        "highlights": ["Added daily digest support"],
+                        "linkedin_post": "Built daily engineering digest support today.",
+                        "x_post": "Word " * 70,
+                        "standup_note": "Done: daily digest.",
+                        "cited_commits": ["a1b2c3d", "deadbeef"],
+                    }
+                )
+            },
+        }
+        srv, ollama_url = _start_local_ollama(ollama_state)
+        try:
+            res_ollama = summarize_achievements(
+                achievements,
+                offline=True,
+                gemini_api_key="",
+                ollama_url=ollama_url,
+            )
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+        self.assertEqual(res_ollama["provider"], "ollama")
+        self.assertEqual(res_ollama["cited_commits"], ["a1b2c3d"])
+        self.assertEqual(res_ollama["filtered_commits"], ["deadbeef"])
+        self.assertLessEqual(len(res_ollama["x_post"]), 280)
+
+        dead_url = f"http://127.0.0.1:{srv.server_address[1]}/api/generate"
+        res_det = summarize_achievements(
+            achievements, offline=True, gemini_api_key="", ollama_url=dead_url
+        )
+        self.assertEqual(res_det["provider"], "deterministic")
+        self.assertLessEqual(len(res_det["x_post"]), 280)
+        self.assertIn("a1b2c3d", res_det["cited_commits"])
+        self.assertIn("Engineering progress update", res_det["linkedin_post"])
 
 
 if __name__ == "__main__":

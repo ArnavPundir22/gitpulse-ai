@@ -17,9 +17,11 @@ from gitpulse.core.git_ops import (  # noqa: E402
     GitOpsError,
     _validate_rel_path,
     append_daily_log,
+    collect_daily_achievements,
     commit_and_push,
     get_repo_snapshot,
     validate_repo,
+    write_achievements_file,
 )
 
 
@@ -246,6 +248,42 @@ class TestGitOps(unittest.TestCase):
         self.assertIn("Second log entry.", content)
         self.assertIn("`feature.py`", content)
         self.assertIn("Verify downstream callers.", content)
+
+    def test_collect_daily_achievements_and_write_achievements_file(self) -> None:
+        repo = self.tmp_dir / "digest_repo"
+        repo.mkdir()
+        _init_repo(repo, initial_commit=True)
+
+        (repo / "utils.py").write_text("def double(x):\n    return x * 2\n", encoding="utf-8")
+        c1 = commit_and_push(repo, "feat: add double helper", push=False)
+        append_daily_log(
+            repo,
+            {
+                "branch": c1["branch"],
+                "commit_sha": c1["commit_sha"],
+                "daily_update": "Added double helper.",
+                "cited_files": ["utils.py"],
+                "risk_notes": [],
+            },
+        )
+
+        ach = collect_daily_achievements(repo, since="24 hours ago", limit=10)
+        self.assertTrue(ach["has_activity"])
+        self.assertGreaterEqual(len(ach["commits"]), 2)
+        self.assertEqual(ach["commits"][0]["subject"], "feat: add double helper")
+        self.assertIn("utils.py", ach["touched_files"])
+        self.assertEqual(len(ach["daily_log_entries"]), 1)
+        self.assertIn("Added double helper.", ach["daily_log_entries"][0]["summary"])
+
+        # Idempotent same-day update preserves earlier days cleanly.
+        write_achievements_file(repo, "## 2026-12-25\nFirst draft", date_label="2026-12-25")
+        write_achievements_file(repo, "## 2026-12-25\nRevised draft", date_label="2026-12-25")
+        out_path = write_achievements_file(repo, "## 2026-12-26\nNext day", date_label="2026-12-26")
+
+        text = Path(out_path).read_text(encoding="utf-8")
+        self.assertNotIn("First draft", text)
+        self.assertIn("Revised draft", text)
+        self.assertIn("Next day", text)
 
 
 if __name__ == "__main__":

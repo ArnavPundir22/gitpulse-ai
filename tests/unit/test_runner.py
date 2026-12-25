@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import subprocess
@@ -11,12 +12,17 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from gitpulse.automation.runner import install_pre_commit_hook, run_ci_analysis  # noqa: E402
+from gitpulse.automation.runner import (  # noqa: E402
+    install_pre_commit_hook,
+    run_ci_analysis,
+    run_daily_digest,
+)
 from gitpulse.cli import main as cli_main  # noqa: E402
 from gitpulse.core.git_ops import get_repo_snapshot  # noqa: E402
 
@@ -212,6 +218,103 @@ class TestCIAutomation(unittest.TestCase):
         ok_commit = _git(repo, "commit", "-m", "Clean automated commit", check=False)
         self.assertEqual(ok_commit.returncode, 0, msg=ok_commit.stderr)
         self.assertEqual(cli_main(["pre-commit", "--repo", str(repo)]), 0)
+
+    def test_daily_digest_runner_and_github_issue_upsert(self) -> None:
+        repo = self.tmp_dir / "digest_ci"
+        repo.mkdir()
+        _init_repo(repo)
+        (repo / "DAILY_LOG.md").write_text(
+            "# Daily Engineering Log\n\n## 2026-12-25 — `main` (`abc1234`)\n\n"
+            "Implemented PR gate.\n\n**Cited Files:** `app.py`\n\n---\n",
+            encoding="utf-8",
+        )
+
+        # Include a PR item in /issues response to ensure pull_request items are skipped.
+        issues: list[dict] = [
+            {
+                "number": 99,
+                "body": "<!-- gitpulse-digest: -->",
+                "pull_request": {"url": "https://api.github.com/repos/x/y/pulls/99"},
+            }
+        ]
+        calls: list[tuple[str, str]] = []
+
+        class _MockDigestGH(BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+                return
+
+            def do_GET(self) -> None:  # noqa: N802
+                calls.append(("GET", self.path))
+                body = json.dumps(issues).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self) -> None:  # noqa: N802
+                calls.append(("POST", self.path))
+                length = int(self.headers.get("Content-Length", "0"))
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                created = {
+                    "number": 12,
+                    "title": data["title"],
+                    "body": data["body"],
+                    "html_url": "https://github.com/ArnavPundir22/demo/issues/12",
+                }
+                issues.append(created)
+                body = json.dumps(created).encode("utf-8")
+                self.send_response(201)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_PATCH(self) -> None:  # noqa: N802
+                calls.append(("PATCH", self.path))
+                length = int(self.headers.get("Content-Length", "0"))
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                issues[1]["title"] = data["title"]
+                issues[1]["body"] = data["body"]
+                body = json.dumps(issues[1]).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), _MockDigestGH)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+
+        out_md = self.tmp_dir / "ACHIEVEMENTS.md"
+        step_summary = self.tmp_dir / "digest_summary.md"
+        os.environ["GITHUB_REPOSITORY"] = "ArnavPundir22/demo"
+        os.environ["GITHUB_TOKEN"] = "ghs_test_digest_token"
+        os.environ["GITHUB_API_URL"] = f"http://127.0.0.1:{srv.server_address[1]}"
+        os.environ["GITHUB_STEP_SUMMARY"] = str(step_summary)
+        try:
+            code1, res1, md1 = run_daily_digest(
+                repo, since="all", offline=True, post_issue=True, write_md=out_md
+            )
+            self.assertEqual(code1, 0)
+            self.assertEqual(res1["digest_issue"]["action"], "created")
+            self.assertEqual(res1["digest_issue"]["issue_number"], 12)
+            self.assertTrue(out_md.is_file())
+            self.assertIn("LinkedIn Draft", md1)
+            self.assertTrue(step_summary.is_file())
+
+            code2, res2, _ = run_daily_digest(repo, since="all", offline=True, post_issue=True)
+            self.assertEqual(code2, 0)
+            self.assertEqual(res2["digest_issue"]["action"], "updated")
+            self.assertIn(("PATCH", "/repos/ArnavPundir22/demo/issues/12"), calls)
+            with patch("sys.stdout", io.StringIO()):
+                self.assertEqual(
+                    cli_main(["digest", "--repo", str(repo), "--since", "all", "--offline"]), 0
+                )
+        finally:
+            srv.shutdown()
+            srv.server_close()
 
 
 if __name__ == "__main__":

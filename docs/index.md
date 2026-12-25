@@ -18,8 +18,8 @@ When developers push code or open Pull Requests on GitHub, three mistakes happen
 **GitPulse** automates all three checks before code is merged—**without** relying on blind AI guesswork:
 
 1. **Think First (Deterministic Checks):** Inspects the Git diff, validates code structure and syntax across multiple languages, catches and masks secrets locally, and runs the repository's test suite.
-2. **Summarize Second (3-Tier Summary Engine):** Uses sanitized diffs and static metrics to generate a concise commit subject, summary, and risk notes via **Gemini Flash**, falling back automatically to **local Ollama** or **deterministic diff rules** when offline.
-3. **Human Always Decides:** Blocks unsafe commits or merges (`exit 1` / HTTP `409`) and never auto-merges code without human approval.
+2. **Summarize & Track Achievements Second (3-Tier Summary Engine):** Uses sanitized diffs and static metrics to generate a concise commit subject, summary, risk notes, plus aggregated daily achievement & social media drafts via **Gemini Flash**, falling back automatically to **local Ollama** or **deterministic diff rules** when offline.
+3. **Human Always Decides:** Blocks unsafe commits or merges (`exit 1` / HTTP `409`), posts daily digests to GitHub Issues/Actions Summary, and never commits, pushes, or saves `DAILY_LOG.md` / `ACHIEVEMENTS.md` without human approval.
 
 ---
 
@@ -31,7 +31,7 @@ When developers push code or open Pull Requests on GitHub, three mistakes happen
 | **[2. Workflow & Checks Deep Dive](workflow-and-checks.md)** | How Git diffing, Python AST, multi-language brace checks, Shannon entropy math, and the test runner work step by step. | Anyone wanting to understand the algorithms |
 | **[3. AI Summary & Verification](ai-and-verification.md)** | How the 3-tier fallback (`Gemini -> Ollama -> Deterministic`), prompt masking, and file-reference validation work. | Engineers tuning prompts & offline behavior |
 | **[4. Usage, Deployment & API](usage-and-deployment.md)** | How to drop GitPulse into any GitHub repo, install automatic local `pre-commit` hooks, run the Web Console, and call HTTP endpoints. | Users deploying GitPulse in real projects |
-| **[5. Tests & Verification Suite](testing-and-verification.md)** | Complete walkthrough of all 33 unit and integration tests, sandbox fixtures, and CI checks. | Contributors & QA verification |
+| **[5. Tests & Verification Suite](testing-and-verification.md)** | Complete walkthrough of all 37 unit and integration tests, sandbox fixtures, and CI checks. | Contributors & QA verification |
 | **[Quick Operations Sheet](operations.md)** | Compact environment variable and CLI command cheat sheet. | Fast day-to-day lookup |
 
 ---

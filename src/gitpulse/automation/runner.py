@@ -11,8 +11,13 @@ from pathlib import Path
 
 from gitpulse import load_dotenv
 from gitpulse.core.checks import run_all_checks
-from gitpulse.core.git_ops import GitOpsError, get_repo_snapshot, validate_repo
-from gitpulse.providers.summarizer import summarize_changes
+from gitpulse.core.git_ops import (
+    GitOpsError,
+    collect_daily_achievements,
+    get_repo_snapshot,
+    validate_repo,
+)
+from gitpulse.providers.summarizer import summarize_achievements, summarize_changes
 
 _COMMENT_MARKER = "<!-- gitpulse-report -->"
 _ZERO_SHA = "0" * 40
@@ -175,6 +180,13 @@ def post_pr_comment(
     return {"action": "created", "comment_id": created.get("id")}
 
 
+def _append_step_summary(markdown: str) -> None:
+    step_summary = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+    if step_summary:
+        with Path(step_summary).open("a", encoding="utf-8") as fh:
+            fh.write(markdown + "\n")
+
+
 def run_ci_analysis(
     repo_path: str | Path = ".",
     base_ref: str | None = None,
@@ -209,10 +221,7 @@ def run_ci_analysis(
     }
     markdown = format_markdown_report(result)
 
-    step_summary = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
-    if step_summary:
-        with Path(step_summary).open("a", encoding="utf-8") as fh:
-            fh.write(markdown + "\n")
+    _append_step_summary(markdown)
 
     if report_out:
         out_path = Path(report_out)
@@ -229,6 +238,205 @@ def run_ci_analysis(
 
     exit_code = 1 if checks["blocked"] else 0
     return exit_code, result, markdown
+
+
+def _fetch_recent_github_prs(
+    repo_slug: str, token: str, limit: int = 10, api_base: str | None = None
+) -> list[dict]:
+    """Fetch recent merged/closed PR metadata when GitHub credentials are available."""
+    base = (api_base or os.environ.get("GITHUB_API_URL") or "https://api.github.com").rstrip("/")
+    url = f"{base}/repos/{repo_slug}/pulls?state=closed&sort=updated&direction=desc&per_page={limit}"
+    try:
+        items = _github_request(url, token, method="GET")
+    except RuntimeError:
+        return []
+    if not isinstance(items, list):
+        return []
+    prs: list[dict] = []
+    for item in items:
+        if not isinstance(item, dict) or not item.get("number"):
+            continue
+        state = "merged" if item.get("merged_at") else str(item.get("state") or "closed")
+        if state != "merged":
+            continue
+        prs.append(
+            {
+                "number": int(item["number"]),
+                "title": str(item.get("title") or "").strip(),
+                "state": state,
+                "url": str(item.get("html_url") or ""),
+            }
+        )
+    return prs
+
+
+def format_digest_markdown(result: dict) -> str:
+    """Format daily achievements and social media drafts as GitHub-ready Markdown."""
+    ach = result["achievements"]
+    digest = result["digest"]
+    day = ach.get("date", "")
+    marker = f"<!-- gitpulse-digest:{day} -->"
+    commits = ach.get("commits", [])
+    logs = ach.get("daily_log_entries", [])
+    prs = ach.get("github_prs", [])
+
+    lines = [
+        marker,
+        f"## GitPulse Daily Achievement Digest — {day}",
+        "",
+        f"- **Branch:** `{ach.get('branch', '')}` | **Window:** `{ach.get('since', '')}`",
+        f"- **Collected:** {len(commits)} commit(s), {len(logs)} `DAILY_LOG.md` entry/entries, {len(prs)} merged PR(s)",
+        f"- **Summary Provider:** `{digest.get('provider', 'none')}`",
+        "",
+        "### Daily Progress Summary",
+        "",
+        digest.get("daily_summary") or "No summary generated.",
+        "",
+    ]
+
+    highlights = digest.get("highlights") or []
+    if highlights:
+        lines.append("### Key Achievements")
+        lines.extend(f"- {item}" for item in highlights)
+        lines.append("")
+
+    if digest.get("linkedin_post") or digest.get("x_post") or digest.get("standup_note"):
+        lines.append("### Drafted Social Media Updates (Human Approval Required)")
+        lines.append("")
+        if digest.get("linkedin_post"):
+            lines.extend(["#### LinkedIn Draft", "```text", digest["linkedin_post"], "```", ""])
+        if digest.get("x_post"):
+            lines.extend(["#### X / Twitter Draft", "```text", digest["x_post"], "```", ""])
+        if digest.get("standup_note"):
+            lines.extend(["#### Team Standup Note", "```text", digest["standup_note"], "```", ""])
+        lines.extend(
+            [
+                "### Approval Checklist",
+                "- [ ] Reviewed and edited drafted update",
+                "- [ ] Approved and published update externally",
+                "",
+            ]
+        )
+
+    if commits or logs or prs:
+        lines.append("### Collected Sources")
+        for c in commits[:15]:
+            lines.append(f"- Commit `{c['sha']}` — {c['subject']}")
+        for pr in prs[:10]:
+            lines.append(f"- PR #{pr['number']} ({pr['state']}) — {pr['title']}")
+        for entry in logs[:10]:
+            lines.append(f"- Log `{entry.get('heading', '')}` — {entry.get('summary', '')}")
+        lines.append("")
+
+    cited = digest.get("cited_commits") or []
+    lines.append(
+        "**Verified Commit References:** "
+        + (", ".join(f"`{sha}`" for sha in cited) if cited else "None")
+    )
+    lines.append("")
+    lines.append("_Generated by GitPulse._")
+    return "\n".join(lines)
+
+
+def upsert_digest_issue(
+    repo_slug: str,
+    title: str,
+    markdown_body: str,
+    marker: str,
+    token: str,
+    api_base: str | None = None,
+) -> dict:
+    """Create or update today's Daily Achievement Digest issue via GitHub Issues API."""
+    base = (api_base or os.environ.get("GITHUB_API_URL") or "https://api.github.com").rstrip("/")
+    list_url = f"{base}/repos/{repo_slug}/issues?state=open&per_page=50"
+    existing = _github_request(list_url, token, method="GET")
+
+    issue_number = None
+    if isinstance(existing, list):
+        for item in existing:
+            if (
+                isinstance(item, dict)
+                and "pull_request" not in item
+                and marker in str(item.get("body") or "")
+            ):
+                issue_number = item.get("number")
+                break
+
+    if issue_number is not None:
+        patch_url = f"{base}/repos/{repo_slug}/issues/{issue_number}"
+        updated = _github_request(
+            patch_url,
+            token,
+            method="PATCH",
+            payload={"title": title, "body": markdown_body},
+        )
+        return {
+            "action": "updated",
+            "issue_number": updated.get("number", issue_number),
+            "html_url": updated.get("html_url", ""),
+        }
+
+    create_url = f"{base}/repos/{repo_slug}/issues"
+    created = _github_request(
+        create_url,
+        token,
+        method="POST",
+        payload={"title": title, "body": markdown_body},
+    )
+    return {
+        "action": "created",
+        "issue_number": created.get("number"),
+        "html_url": created.get("html_url", ""),
+    }
+
+
+def run_daily_digest(
+    repo_path: str | Path = ".",
+    since: str = "24 hours ago",
+    limit: int = 25,
+    offline: bool = False,
+    post_issue: bool = False,
+    write_md: str | Path | None = None,
+) -> tuple[int, dict, str]:
+    """Collect daily commits/logs/PRs, draft social updates, write summary/file, and upsert GitHub Issue."""
+    load_dotenv()
+    root = validate_repo(repo_path)
+    achievements = collect_daily_achievements(root, since=since, limit=limit)
+
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    repo_slug = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    if not offline and token and repo_slug:
+        prs = _fetch_recent_github_prs(repo_slug, token)
+        if prs:
+            achievements["github_prs"] = prs
+            achievements["has_activity"] = True
+
+    digest = summarize_achievements(achievements, offline=offline)
+    result = {
+        "repo_path": str(root),
+        "achievements": achievements,
+        "digest": digest,
+    }
+    markdown = format_digest_markdown(result)
+
+    _append_step_summary(markdown)
+
+    if write_md:
+        out_path = Path(write_md)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(markdown + "\n", encoding="utf-8")
+
+    if post_issue and token and repo_slug:
+        day = achievements.get("date", "")
+        result["digest_issue"] = upsert_digest_issue(
+            repo_slug=repo_slug,
+            title=f"Daily Achievement Digest — {day}",
+            markdown_body=markdown,
+            marker=f"<!-- gitpulse-digest:{day} -->",
+            token=token,
+        )
+
+    return 0, result, markdown
 
 
 def install_pre_commit_hook(repo_path: str | Path, force: bool = False) -> Path:

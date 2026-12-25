@@ -79,7 +79,7 @@
       margin-bottom: 4px;
     }
 
-    input[type="text"], textarea {
+    input[type="text"], textarea, select {
       width: 100%;
       border: 1px solid var(--border-strong);
       background: var(--bg);
@@ -89,9 +89,42 @@
       font-size: 0.88rem;
     }
 
-    input[type="text"]:focus, textarea:focus {
+    input[type="text"]:focus, textarea:focus, select:focus {
       outline: 2px solid var(--ink);
       outline-offset: 1px;
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid var(--border-strong);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .mini-btn {
+      padding: 3px 8px;
+      font-size: 0.72rem;
     }
 
     .repo-input-wrap {
@@ -327,6 +360,12 @@
       </div>
     </section>
 
+    <nav class="tabs-bar" aria-label="Workspace Views">
+      <button class="tab-btn active" id="tabGate" type="button">1. Pre-Commit &amp; PR Gate</button>
+      <button class="tab-btn" id="tabDigest" type="button">2. Daily Achievements &amp; Social Drafts</button>
+    </nav>
+
+    <div id="gateView">
     <section class="workflow-strip" aria-label="Pipeline Stages">
       <div class="stage" id="stage-1"><span class="stage-title">1. Git Inspect</span><span class="stage-state">IDLE</span></div>
       <div class="stage" id="stage-2"><span class="stage-title">2. Static &amp; Tests</span><span class="stage-state">IDLE</span></div>
@@ -407,10 +446,111 @@
       <label class="field-label">Sanitized Diff Preview</label>
       <pre class="diff-box" id="maskedDiffBox">No diff loaded. Enter a repository path and click Scan Repository.</pre>
     </section>
+    </div>
+
+    <div id="digestView" hidden>
+      <section class="panel">
+        <div class="controls-row">
+          <div style="flex: 0 1 240px;">
+            <label class="field-label" for="digestSince">Collection Window</label>
+            <select id="digestSince">
+              <option value="24 hours ago" selected>Last 24 Hours</option>
+              <option value="7 days ago">Last 7 Days</option>
+              <option value="all">All Recent Commits</option>
+            </select>
+          </div>
+          <button class="primary" id="digestBtn" type="button">Generate Daily Digest</button>
+        </div>
+      </section>
+
+      <div class="banner" id="digestBanner" role="status"></div>
+
+      <section class="badges-grid">
+        <div class="badge-card">
+          <div class="badge-top">
+            <span class="badge-name">Git Commits</span>
+            <span class="pill skip" id="pillDigCommits">—</span>
+          </div>
+          <div class="badge-detail" id="detailDigCommits">Not collected yet</div>
+        </div>
+        <div class="badge-card">
+          <div class="badge-top">
+            <span class="badge-name">DAILY_LOG.md</span>
+            <span class="pill skip" id="pillDigLogs">—</span>
+          </div>
+          <div class="badge-detail" id="detailDigLogs">—</div>
+        </div>
+        <div class="badge-card">
+          <div class="badge-top">
+            <span class="badge-name">Files Touched</span>
+            <span class="pill skip" id="pillDigFiles">—</span>
+          </div>
+          <div class="badge-detail" id="detailDigFiles">—</div>
+        </div>
+        <div class="badge-card">
+          <div class="badge-top">
+            <span class="badge-name">Digest Provider</span>
+            <span class="pill skip" id="pillDigProvider">—</span>
+          </div>
+          <div class="badge-detail" id="detailDigProvider">—</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <label class="field-label" for="digestSummary">Daily Progress Summary</label>
+        <textarea id="digestSummary" rows="3" placeholder="Generate a daily digest to review your engineering achievements..."></textarea>
+
+        <div style="margin-top: 12px;">
+          <div class="field-header">
+            <label class="field-label" style="margin-bottom:0;" for="digestLinkedin">LinkedIn Draft (Editable)</label>
+            <button class="mini-btn" id="copyLinkedinBtn" type="button">Copy</button>
+          </div>
+          <textarea id="digestLinkedin" rows="4" placeholder="LinkedIn update draft will appear here..."></textarea>
+        </div>
+
+        <div class="two-col" style="margin-top: 12px; margin-bottom: 0;">
+          <div>
+            <div class="field-header">
+              <label class="field-label" style="margin-bottom:0;" for="digestX">X / Twitter Draft (<span id="xCharCount">0 / 280</span>)</label>
+              <button class="mini-btn" id="copyXBtn" type="button">Copy</button>
+            </div>
+            <textarea id="digestX" rows="3" placeholder="Short X update will appear here..."></textarea>
+          </div>
+          <div>
+            <div class="field-header">
+              <label class="field-label" style="margin-bottom:0;" for="digestStandup">Team Standup Note</label>
+              <button class="mini-btn" id="copyStandupBtn" type="button">Copy</button>
+            </div>
+            <textarea id="digestStandup" rows="3" placeholder="Standup note will appear here..."></textarea>
+          </div>
+        </div>
+
+        <div class="actions-bar">
+          <button class="primary" id="btnDigestSave" type="button" disabled>Approve &amp; Save ACHIEVEMENTS.md</button>
+          <button id="btnDigestReject" type="button" disabled>Reject Draft</button>
+        </div>
+      </section>
+
+      <div class="two-col">
+        <section class="panel">
+          <label class="field-label">Key Highlights</label>
+          <ul class="clean-list" id="digestHighlightsList"><li class="muted-note">None</li></ul>
+        </section>
+        <section class="panel">
+          <label class="field-label">Collected Commits &amp; Logs</label>
+          <ul class="clean-list" id="digestSourcesList"><li class="muted-note">None</li></ul>
+        </section>
+      </div>
+
+      <section class="panel">
+        <label class="field-label">GitHub Issue / Markdown Export Preview</label>
+        <pre class="diff-box" id="digestMarkdownBox">Click Generate Daily Digest to build your daily progress report and social media drafts.</pre>
+      </section>
+    </div>
   </div>
 
   <script>
-    const state = { scanResult: null };
+    const state = { scanResult: null, digestResult: null };
     const el = (id) => document.getElementById(id);
 
     function showBanner(msg, isError) {
@@ -591,11 +731,133 @@
       }
     }
 
+    function updateXCounter() {
+      const len = el("digestX").value.length;
+      el("xCharCount").textContent = len + " / 280";
+    }
+
+    function switchTab(mode) {
+      const isGate = mode === "gate";
+      el("gateView").hidden = !isGate;
+      el("digestView").hidden = isGate;
+      el("tabGate").className = "tab-btn" + (isGate ? " active" : "");
+      el("tabDigest").className = "tab-btn" + (!isGate ? " active" : "");
+    }
+
+    function showDigestBanner(msg, isError) {
+      const box = el("digestBanner");
+      box.textContent = msg;
+      box.className = "banner visible " + (isError ? "error" : "info");
+    }
+
+    function renderDigest(data) {
+      state.digestResult = data;
+      const ach = data.achievements;
+      const dig = data.digest;
+
+      el("repoPath").value = data.repo_path;
+      el("digestSummary").value = dig.daily_summary || "";
+      el("digestLinkedin").value = dig.linkedin_post || "";
+      el("digestX").value = dig.x_post || "";
+      el("digestStandup").value = dig.standup_note || "";
+      el("digestMarkdownBox").textContent = data.markdown || "";
+      updateXCounter();
+
+      const cCount = (ach.commits || []).length;
+      const lCount = (ach.daily_log_entries || []).length;
+      const fCount = (ach.touched_files || []).length;
+
+      setPill("pillDigCommits", String(cCount), cCount > 0 ? "pass" : "skip");
+      el("detailDigCommits").textContent = "Branch: " + (ach.branch || "HEAD") + " (" + ach.since + ")";
+
+      setPill("pillDigLogs", String(lCount), lCount > 0 ? "pass" : "skip");
+      el("detailDigLogs").textContent = lCount > 0 ? "Parsed DAILY_LOG.md entries" : "No DAILY_LOG.md entries";
+
+      setPill("pillDigFiles", String(fCount), fCount > 0 ? "pass" : "skip");
+      el("detailDigFiles").textContent = (ach.touched_files || []).slice(0, 3).join(", ") || "None";
+
+      const prov = dig.provider || "none";
+      setPill("pillDigProvider", prov, prov === "none" ? "skip" : "pass");
+      el("detailDigProvider").textContent = "Verified citations: " + (dig.cited_commits || []).length;
+
+      renderList(el("digestHighlightsList"), dig.highlights, "No highlights yet");
+      const srcItems = [
+        ...(ach.commits || []).map((c) => c.sha + " — " + c.subject),
+        ...(ach.daily_log_entries || []).map((e) => "LOG: " + (e.heading || "") + " — " + (e.summary || "")),
+      ];
+      renderList(el("digestSourcesList"), srcItems, "No commits or log entries found");
+
+      const canSave = Boolean(dig.daily_summary || dig.linkedin_post || dig.x_post);
+      el("btnDigestSave").disabled = !canSave;
+      el("btnDigestReject").disabled = !canSave;
+
+      if (!ach.has_activity) {
+        showDigestBanner("No activity found in window (" + ach.since + "). Try Last 7 Days or All Recent Commits.", false);
+      } else {
+        showDigestBanner("Digest generated via " + prov.toUpperCase() + ". Review and edit before saving or copying.", false);
+      }
+    }
+
+    async function runDigest() {
+      el("digestBanner").className = "banner";
+      try {
+        const data = await apiPost("/api/digest", {
+          repo_path: el("repoPath").value.trim(),
+          since: el("digestSince").value,
+          offline: el("offlineMode").checked,
+        });
+        renderDigest(data);
+      } catch (err) {
+        showDigestBanner("Digest failed: " + err.message, true);
+      }
+    }
+
+    async function runDigestApprove(action) {
+      const cur = state.digestResult;
+      try {
+        const res = await apiPost("/api/digest/approve", {
+          repo_path: el("repoPath").value.trim(),
+          action,
+          date: cur && cur.achievements ? cur.achievements.date : "",
+          daily_summary: el("digestSummary").value.trim(),
+          linkedin_post: el("digestLinkedin").value.trim(),
+          x_post: el("digestX").value.trim(),
+          standup_note: el("digestStandup").value.trim(),
+          highlights: cur && cur.digest ? cur.digest.highlights : [],
+        });
+        showDigestBanner(res.message, false);
+      } catch (err) {
+        showDigestBanner("Save failed: " + err.message, true);
+      }
+    }
+
+    async function copyField(textareaId, label) {
+      const text = el(textareaId).value;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showDigestBanner("Copied " + label + " to clipboard.", false);
+      } catch (_) {
+        el(textareaId).select();
+        showDigestBanner("Select & copy " + label + " manually (clipboard blocked).", false);
+      }
+    }
+
     el("scanBtn").addEventListener("click", runScan);
     el("btnCommit").addEventListener("click", () => runApprove("commit"));
     el("btnCommitPush").addEventListener("click", () => runApprove("commit_push"));
     el("btnLogOnly").addEventListener("click", () => runApprove("log_only"));
     el("btnReject").addEventListener("click", () => runApprove("reject"));
+
+    el("tabGate").addEventListener("click", () => switchTab("gate"));
+    el("tabDigest").addEventListener("click", () => switchTab("digest"));
+    el("digestBtn").addEventListener("click", runDigest);
+    el("btnDigestSave").addEventListener("click", () => runDigestApprove("save"));
+    el("btnDigestReject").addEventListener("click", () => runDigestApprove("reject"));
+    el("digestX").addEventListener("input", updateXCounter);
+    el("copyLinkedinBtn").addEventListener("click", () => copyField("digestLinkedin", "LinkedIn draft"));
+    el("copyXBtn").addEventListener("click", () => copyField("digestX", "X / Twitter draft"));
+    el("copyStandupBtn").addEventListener("click", () => copyField("digestStandup", "Standup note"));
 
     (async function init() {
       try {

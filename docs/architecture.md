@@ -16,7 +16,7 @@ flowchart TB
         A["GitHub Actions<br/>(.github/workflows/ci.yml &amp; action.yml)"]
         B["Local Git Hook<br/>(gitpulse pre-commit)"]
         C["Web Review Console<br/>(gitpulse serve -> index.html)"]
-        D["CLI Tool<br/>(python -m gitpulse analyze)"]
+        D["CLI Tool<br/>(analyze &amp; digest)"]
     end
 
     subgraph Core["src/gitpulse/core/"]
@@ -74,19 +74,19 @@ gitpulse-ai/
 └── src/gitpulse/
     ├── __init__.py                     # Package version (`1.0.0`) & `.env` loader (`load_dotenv`)
     ├── __main__.py                     # Enables `python -m gitpulse`
-    ├── cli.py                          # CLI router (`serve`, `analyze`, `pre-commit`, `install-hook`, `sandbox`)
+    ├── cli.py                          # CLI router (`serve`, `analyze`, `digest`, `pre-commit`, `install-hook`, `sandbox`)
     ├── config.py                       # `Settings` dataclass & `load_settings()` TOML + env loader
     ├── core/
-    │   ├── git_ops.py                  # Git safety checks, diffs, commit/push, `DAILY_LOG.md`
+    │   ├── git_ops.py                  # Git safety checks, diffs, commit/push, `DAILY_LOG.md`, `ACHIEVEMENTS.md`
     │   └── checks.py                   # Static/AST checks, secret/entropy guard, test gate
     ├── providers/
-    │   └── summarizer.py               # 3-tier summary engine & file-citation validator
+    │   └── summarizer.py               # 3-tier commit & achievement summary engine + citation checks
     ├── automation/
-    │   ├── runner.py                   # GitHub Actions PR report formatter, API publisher, hook installer
+    │   ├── runner.py                   # GitHub Actions PR report, daily Issue digest upsert, hook installer
     │   └── sandbox.py                  # Resettable `.sandbox/` fixture repository builder
     └── web/
-        ├── server.py                   # `ThreadingHTTPServer` & REST API (`/`, `/api/health`, `/api/scan`, `/api/approve`)
-        └── static/index.html           # Zero-dependency monochrome review console
+        ├── server.py                   # `ThreadingHTTPServer` & REST API (`/api/scan`, `/api/approve`, `/api/digest`, `/api/digest/approve`)
+        └── static/index.html           # Zero-dependency monochrome two-tab review & achievement console
 ```
 
 ---
@@ -115,4 +115,4 @@ gitpulse-ai/
 ### 4. Summary & Automation Layers (`providers/summarizer.py`, `automation/runner.py`, `web/server.py`)
 - **`summarize_changes()`**: Generates structured JSON (`commit_msg`, `daily_update`, `cited_files`, `risk_notes`) using only `masked_diff` and static stats, then strips any invalid `cited_files`.
 - **`run_ci_analysis()`**: Orchestrates PR/branch diffs in CI, writes `$GITHUB_STEP_SUMMARY` and `.gitpulse-report.json`, and creates/updates a single PR comment (`<!-- gitpulse-report -->`).
-- **`GitPulseHandler`**: Serves `index.html` and enforces server-side re-verification inside `POST /api/approve`.
+- **`GitPulseHandler`**: Serves `index.html`, enforces server-side re-verification inside `POST /api/approve`, and exposes `POST /api/digest` and `POST /api/digest/approve` for achievement rollups and `ACHIEVEMENTS.md` persistence.

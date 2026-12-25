@@ -10,7 +10,7 @@ GitPulse can be used in **three independent ways**: inside **GitHub Actions**, a
 
 ### Option A — Directly in This Repository
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) triggers automatically on every `pull_request` and `push`:
-- On **`push` to `main`**: Runs `./scripts/verify.sh` (compile check, shell check, and all 33 tests).
+- On **`push` to `main`**, `workflow_dispatch`, or daily `schedule`: Runs `./scripts/verify.sh` (all 37 tests) and `python3 -m gitpulse digest --repo . --post-issue --out ACHIEVEMENTS.md`—creating/updating today's **GitHub Issue** (`Daily Achievement Digest — YYYY-MM-DD`), writing the report to **Actions Job Summary**, and uploading `ACHIEVEMENTS.md` as an artifact.
 - On **any `pull_request` or feature branch `push`**: Runs `./scripts/verify.sh` **and** `python3 -m gitpulse analyze --repo . --post-pr --report-out .gitpulse-report.json`:
   - Computes the diff against the target branch (`GITHUB_BASE_REF` / `pull_request.base.sha` / `before` SHA).
   - Writes a clean Markdown report to the GitHub Actions **Job Summary**.
@@ -111,6 +111,9 @@ Then enter `/path/to/gitpulse-ai/.sandbox` (or your repo path) in the Web Consol
 | **Save Log Only** | Writes an entry to `DAILY_LOG.md` without modifying Git history. |
 | **Reject** | Leaves the working tree and `DAILY_LOG.md` completely untouched. |
 
+### Tab 2: Daily Achievements & Social Drafts
+Switch to **2. Daily Achievements & Social Drafts** inside the Web Console to aggregate recent commits (`24 hours ago`, `7 days ago`, or `all`) and `DAILY_LOG.md` entries into editable **LinkedIn**, **X / Twitter** (`<= 280` chars), and **Team Standup** drafts—then copy or click **Approve & Save `ACHIEVEMENTS.md`**.
+
 ---
 
 ## Complete CLI Reference
@@ -120,6 +123,7 @@ Install locally with `make install` (creates the `gitpulse` command) or invoke v
 ```text
 gitpulse serve [--host 127.0.0.1] [--port 8765] [--repo /path/to/repo]
 gitpulse analyze [--repo .] [--base main] [--offline] [--post-pr] [--report-out FILE]
+gitpulse digest [--repo .] [--since "24 hours ago"] [--limit 25] [--offline] [--post-issue] [--out ACHIEVEMENTS.md]
 gitpulse pre-commit [--repo .]
 gitpulse install-hook [REPO] [--force]
 gitpulse sandbox [--scenario clean|secret|syntax|failing_test] [--dir .sandbox]
@@ -135,6 +139,8 @@ gitpulse sandbox [--scenario clean|secret|syntax|failing_test] [--dir .sandbox]
 | `GET /api/health` | Health & default repo info | `{"status": "ok", "service": "gitpulse", "version": "1.0.0", "default_repo": "..."}` |
 | `POST /api/scan` | Scans repo + checks + summary | Body: `{"repo_path"?: str, "offline"?: bool}` → `200` JSON (`snapshot`, `checks`, `summary`) with masked diff |
 | `POST /api/approve` | Enforces gate & executes action | Body: `{"repo_path"?: str, "action": "commit"\|"commit_push"\|"log_only"\|"reject", "commit_msg"?: str, "daily_update"?: str, "cited_files"?: list, "risk_notes"?: list}` → `200` or `409 checks_blocked` |
+| `POST /api/digest` | Collects daily commits & logs | Body: `{"repo_path"?: str, "since"?: str, "offline"?: bool}` → `200` JSON (`achievements`, `digest`, `markdown`) |
+| `POST /api/digest/approve` | Saves or rejects social drafts | Body: `{"repo_path"?: str, "action": "save"\|"reject", "daily_summary"?: str, "linkedin_post"?: str, "x_post"?: str, "standup_note"?: str}` → `200` (`ACHIEVEMENTS.md`) |
 
 ---
 

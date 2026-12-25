@@ -211,6 +211,46 @@ class TestServer(unittest.TestCase):
                 self.assertEqual(b_scan["checks"]["secrets"]["passed"], exp_sec)
                 self.assertEqual(b_scan["checks"]["tests"]["status"], exp_test)
 
+    def test_digest_api_and_human_approval(self) -> None:
+        _, html = self._get("/")
+        self.assertIn("/api/digest", html)
+        self.assertIn("/api/digest/approve", html)
+
+        s_dig, _, b_dig = self._post_json(
+            "/api/digest", {"since": "all", "offline": True}
+        )
+        self.assertEqual(s_dig, 200)
+        self.assertTrue(b_dig["achievements"]["has_activity"])
+        self.assertIn("daily_summary", b_dig["digest"])
+        self.assertIn("linkedin_post", b_dig["digest"])
+        self.assertLessEqual(len(b_dig["digest"]["x_post"]), 280)
+
+        s_rej, _, b_rej = self._post_json(
+            "/api/digest/approve", {"action": "reject"}
+        )
+        self.assertEqual(s_rej, 200)
+        self.assertFalse(b_rej["saved"])
+        self.assertFalse((self.sandbox_dir / "ACHIEVEMENTS.md").exists())
+
+        s_save, _, b_save = self._post_json(
+            "/api/digest/approve",
+            {
+                "action": "save",
+                "date": "2026-12-25",
+                "daily_summary": "Completed end-to-end daily achievement workflow.",
+                "linkedin_post": "Shipped GitPulse daily digest + approval flow.",
+                "x_post": "Shipped GitPulse daily digest.",
+                "standup_note": "Done: daily digest endpoint.",
+                "highlights": ["Added /api/digest and /api/digest/approve"],
+            },
+        )
+        self.assertEqual(s_save, 200)
+        self.assertTrue(b_save["saved"])
+        ach_file = self.sandbox_dir / "ACHIEVEMENTS.md"
+        self.assertTrue(ach_file.is_file())
+        content = ach_file.read_text(encoding="utf-8")
+        self.assertIn("Shipped GitPulse daily digest + approval flow.", content)
+
 
 if __name__ == "__main__":
     unittest.main()

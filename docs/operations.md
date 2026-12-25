@@ -13,6 +13,7 @@ Settings are loaded from [`configs/default.toml`](../configs/default.toml) and o
 ## CLI Commands
 Run via `gitpulse <command>` (after `make install`) or `PYTHONPATH=src python3 -m gitpulse <command>`:
 - `analyze --repo . [--base main] [--post-pr] [--offline] [--report-out .gitpulse-report.json]`
+- `digest --repo . [--since "24 hours ago"] [--offline] [--post-issue] [--out ACHIEVEMENTS.md]`
 - `install-hook /path/to/repo [--force]`
 - `pre-commit --repo /path/to/repo`
 - `serve [--host 127.0.0.1] [--port 8765] [--repo /path/to/repo]`

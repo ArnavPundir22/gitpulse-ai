@@ -2,32 +2,32 @@
 
 > [← Usage, Deployment & API](usage-and-deployment.md) · [Back to Docs Home](index.md)
 
-GitPulse ships with **33 automated unit and integration tests** written with Python's standard `unittest` module—covering edge cases across Git internals, multi-language static analysis, secret masking, AI fallback chains, GitHub Actions automation, and live HTTP server enforcement.
+GitPulse ships with **37 automated unit and integration tests** written with Python's standard `unittest` module—covering edge cases across Git internals, multi-language static analysis, secret masking, AI fallback chains, GitHub Actions automation, daily achievement digests, and live HTTP server enforcement.
 
 ---
 
 ## Running Verification Locally
 
 ```bash
-# Run everything: Python syntax compile + Bash lint + all 33 tests (strict ResourceWarning check)
+# Run everything: Python syntax compile + Bash lint + all 37 tests (strict ResourceWarning check)
 ./scripts/verify.sh
 
 # Or run targeted suites via Makefile
 make lint              # py_compile + bash -n
-make test-unit         # 28 unit tests (core, providers, automation)
-make test-integration  # 5 live HTTP server integration tests
-make test              # Full suite (33 tests)
+make test-unit         # 31 unit tests (core, providers, automation)
+make test-integration  # 6 live HTTP server integration tests
+make test              # Full suite (37 tests)
 ```
 
 > All tests run with `-W error::ResourceWarning` to guarantee zero unclosed sockets, file handles, or HTTP error streams.
 
 ---
 
-## Complete Test Coverage Matrix (33 Tests)
+## Complete Test Coverage Matrix (37 Tests)
 
 ![Automated Test Suite Coverage](assets/test-coverage.svg)
 
-### 1. Core Git Operations — [`tests/unit/test_git_ops.py`](../tests/unit/test_git_ops.py) (`8` tests)
+### 1. Core Git Operations — [`tests/unit/test_git_ops.py`](../tests/unit/test_git_ops.py) (`9` tests)
 | Test Name | What Edge Case It Verifies |
 |---|---|
 | `test_clean_repo_and_rejected_commit` | Clean repo reports `has_changes=False`; empty commits are rejected with `GitOpsError`. |
@@ -38,6 +38,7 @@ make test              # Full suite (33 tests)
 | `test_binary_files_tracked_and_untracked_skipped_by_text_diff` | Detects `\x00` bytes and binary patches, listing them in `binary_files` without polluting text diffs. |
 | `test_large_diff_truncation_preserves_stats` | Truncates oversized diffs safely at `max_diff_bytes` without breaking UTF-8 or losing `diff_stat`. |
 | `test_commit_dry_run_push_real_push_and_daily_log` | Verifies local commit, `dry_run` push, real push to a bare remote, and repeated `DAILY_LOG.md` appends. |
+| `test_collect_daily_achievements_and_write_achievements_file` | Collects daily commits and `DAILY_LOG.md` entries and verifies idempotent same-day `ACHIEVEMENTS.md` updates. |
 
 ### 2. Static Checks, Secrets & Test Gate — [`tests/unit/test_checks.py`](../tests/unit/test_checks.py) (`12` tests)
 | Test Name | What Edge Case It Verifies |
@@ -55,7 +56,7 @@ make test              # Full suite (33 tests)
 | `test_multilang_js_ts_cpp_and_json_checks` | Checks `.js`, `.ts`, `.cpp`, and `.json`: comment-aware `O(n^2)` warnings, function detection, missing-header tolerance in C++, and syntax error blocking. |
 | `test_node_package_json_test_gate` | Auto-detects `package.json` (`node --test`), passing on valid assertions and blocking commits on failed assertions. |
 
-### 3. 3-Tier Summarizer & Path Validation — [`tests/unit/test_summarizer.py`](../tests/unit/test_summarizer.py) (`5` tests)
+### 3. 3-Tier Summarizer & Path Validation — [`tests/unit/test_summarizer.py`](../tests/unit/test_summarizer.py) (`6` tests)
 | Test Name | What Edge Case It Verifies |
 |---|---|
 | `test_dotenv_loading_and_no_key_leak` | Loads `GEMINI_API_KEY` from `.env` and verifies the key never appears in HTTP body, response JSON, stdout, or stderr. |
@@ -63,15 +64,17 @@ make test              # Full suite (33 tests)
 | `test_fallback_chain_and_path_verification` | Exercises Gemini -> Ollama -> deterministic cascade and verifies unmatched file paths are stripped into `filtered_paths`. |
 | `test_ollama_url_without_path_normalizes_to_api_generate` | Normalizes base Ollama URLs (`http://127.0.0.1:port`) to `/api/generate`. |
 | `test_no_changes_returns_none_provider` | Clean working trees return `provider="none"` cleanly. |
+| `test_summarize_achievements_fallback_and_citation_filter` | Verifies achievement digest fallback chain, `<= 280` character `x_post` trimming, and invalid commit SHA filtering. |
 
-### 4. CI Automation & Git Hooks — [`tests/unit/test_runner.py`](../tests/unit/test_runner.py) (`3` tests)
+### 4. CI Automation & Git Hooks — [`tests/unit/test_runner.py`](../tests/unit/test_runner.py) (`4` tests)
 | Test Name | What Edge Case It Verifies |
 |---|---|
 | `test_base_ref_snapshot_and_pr_comment_upsert` | Verifies `base_ref` PR diffs, `$GITHUB_STEP_SUMMARY`, JSON report artifact, initial `POST` PR comment, and idempotent `PATCH` comment update on re-runs (plus isolated `GITHUB_*` env cleanup). |
 | `test_ci_blocks_secret_in_pr_and_masks_report` | Verifies leaked secrets on a PR branch return exit code `1`, `BLOCKED` Markdown, and zero raw secrets in artifacts. |
 | `test_install_hook_and_automatic_pre_commit_enforcement` | Installs `.git/hooks/pre-commit`, verifies `git commit` blocks staged secrets automatically, and allows clean commits through. |
+| `test_daily_digest_runner_and_github_issue_upsert` | Exercises `run_daily_digest` + CLI `digest`: creates/updates one GitHub Issue via marker (ignoring PR items), writes `$GITHUB_STEP_SUMMARY`, and outputs `ACHIEVEMENTS.md`. |
 
-### 5. Live HTTP Server Integration — [`tests/integration/test_server.py`](../tests/integration/test_server.py) (`5` tests)
+### 5. Live HTTP Server Integration — [`tests/integration/test_server.py`](../tests/integration/test_server.py) (`6` tests)
 | Test Name | What Edge Case It Verifies |
 |---|---|
 | `test_get_index_and_health` | Verifies `GET /` serves the UI and `GET /api/health` returns server status and version. |
@@ -79,3 +82,4 @@ make test              # Full suite (33 tests)
 | `test_approve_defense_in_depth_blocks_all_gates` | Verifies `POST /api/approve` re-runs checks and returns `409 checks_blocked` across `secret`, `syntax`, and `failing_test` scenarios without altering Git history. |
 | `test_approve_reject_log_only_commit_and_commit_push` | Tests all 4 approval actions (`reject`, `log_only`, `commit`, `commit_push` dry-run) end-to-end against a real Git repo. |
 | `test_sandbox_scenarios_scan_correctly` | Scans all 4 sandbox scenarios (`clean`, `secret`, `syntax`, `failing_test`) over HTTP. |
+| `test_digest_api_and_human_approval` | Exercises `POST /api/digest` and `POST /api/digest/approve` (`reject` leaves repo clean; `save` writes approved drafts to `ACHIEVEMENTS.md`). |
