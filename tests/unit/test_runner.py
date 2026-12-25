@@ -51,11 +51,26 @@ def _init_repo(repo: Path) -> None:
 
 
 class TestCIAutomation(unittest.TestCase):
+    _GH_ENV_KEYS = (
+        "GITHUB_EVENT_PATH",
+        "GITHUB_BASE_REF",
+        "GITHUB_REPOSITORY",
+        "GITHUB_TOKEN",
+        "GITHUB_API_URL",
+        "GITHUB_STEP_SUMMARY",
+    )
+
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp_dir = Path(self._tmp.name)
+        self._saved_gh_env = {k: os.environ.pop(k, None) for k in self._GH_ENV_KEYS}
 
     def tearDown(self) -> None:
+        for k, v in self._saved_gh_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
         self._tmp.cleanup()
 
     def test_base_ref_snapshot_and_pr_comment_upsert(self) -> None:
@@ -133,25 +148,13 @@ class TestCIAutomation(unittest.TestCase):
         summary_file = self.tmp_dir / "step_summary.md"
         report_file = self.tmp_dir / "report.json"
 
-        old_env = {
-            k: os.environ.get(k)
-            for k in (
-                "GITHUB_EVENT_PATH",
-                "GITHUB_BASE_REF",
-                "GITHUB_REPOSITORY",
-                "GITHUB_TOKEN",
-                "GITHUB_API_URL",
-                "GITHUB_STEP_SUMMARY",
-            )
-        }
+        os.environ["GITHUB_EVENT_PATH"] = str(event_file)
+        os.environ["GITHUB_BASE_REF"] = "main"
+        os.environ["GITHUB_REPOSITORY"] = "ArnavPundir22/demo"
+        os.environ["GITHUB_TOKEN"] = "ghs_test_ci_token"
+        os.environ["GITHUB_API_URL"] = f"http://127.0.0.1:{srv.server_address[1]}"
+        os.environ["GITHUB_STEP_SUMMARY"] = str(summary_file)
         try:
-            os.environ["GITHUB_EVENT_PATH"] = str(event_file)
-            os.environ["GITHUB_BASE_REF"] = "main"
-            os.environ["GITHUB_REPOSITORY"] = "ArnavPundir22/demo"
-            os.environ["GITHUB_TOKEN"] = "ghs_test_ci_token"
-            os.environ["GITHUB_API_URL"] = f"http://127.0.0.1:{srv.server_address[1]}"
-            os.environ["GITHUB_STEP_SUMMARY"] = str(summary_file)
-
             code1, res1, md1 = run_ci_analysis(repo, offline=True, post_pr=True, report_out=report_file)
             self.assertEqual(code1, 0)
             self.assertEqual(res1["pr_comment"]["action"], "created")
@@ -167,11 +170,6 @@ class TestCIAutomation(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
-            for k, v in old_env.items():
-                if v is None:
-                    os.environ.pop(k, None)
-                else:
-                    os.environ[k] = v
 
     def test_ci_blocks_secret_in_pr_and_masks_report(self) -> None:
         repo = self.tmp_dir / "secret_pr"
