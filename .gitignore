@@ -1,0 +1,70 @@
+# Python build & byte-code artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+build/
+dist/
+wheels/
+.Python
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment variables, credentials & local secrets (keep template)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.credentials
+*.secret
+
+# Test, coverage & cache artifacts
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+
+# Local sandbox, generated reports & logs
+.sandbox/
+demo_repo/
+.gitpulse-report.json
+*.log
+*.sqlite
+*.sqlite3
+*.db
+
+# Editor, IDE & local tool directories
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.agents/
+.agent/
+.claude/
+.claude.json
+.codex/
+.cursor/
+.gemini/
+.copilot/
+.antigravity-ide/
+AGENTS.md
+CLAUDE.md
+
+# OS generated files
+.DS_Store
+Thumbs.db

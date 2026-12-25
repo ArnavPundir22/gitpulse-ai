@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches:
+      - "**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Verification Suite
+        run: ./scripts/verify.sh
+
+      - name: Run GitPulse Gate & Summary
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        env:
+          PYTHONPATH: src
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 -m gitpulse analyze --repo . --post-pr --report-out .gitpulse-report.json
+
+      - name: Upload Report Artifact
+        if: always() && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitpulse-report
+          path: .gitpulse-report.json

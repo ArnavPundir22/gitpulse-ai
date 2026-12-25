@@ -1,0 +1,3 @@
+# Runtime relies strictly on Python 3.10+ standard library.
+# Optional test runner if target repositories require pytest-specific features:
+# pytest>=7.0
