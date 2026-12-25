@@ -25,6 +25,8 @@ make test              # Full suite (33 tests)
 
 ## Complete Test Coverage Matrix (33 Tests)
 
+![Automated Test Suite Coverage](assets/test-coverage.svg)
+
 ### 1. Core Git Operations — [`tests/unit/test_git_ops.py`](../tests/unit/test_git_ops.py) (`8` tests)
 | Test Name | What Edge Case It Verifies |
 |---|---|

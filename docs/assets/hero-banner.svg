@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-label="GitPulse Automated Pull Request Gate and Release Summarizer">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1f242c" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0d11"/>
+      <stop offset="60%" stop-color="#11151c"/>
+      <stop offset="100%" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#a1a1aa" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Card Background -->
+  <rect width="1280" height="340" rx="16" fill="url(#bgGrad)" stroke="#2d333b" stroke-width="2"/>
+  <rect width="1280" height="340" rx="16" fill="url(#grid)" opacity="0.55"/>
+
+  <!-- Subtle Geometric Accent Rings (Right) -->
+  <circle cx="1095" cy="170" r="145" fill="none" stroke="#272c35" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <circle cx="1095" cy="170" r="105" fill="none" stroke="#30363d" stroke-width="1.5"/>
+  <circle cx="1095" cy="170" r="64" fill="#161b22" stroke="#ffffff" stroke-width="2"/>
+  <!-- Pulse Icon Inside Circle -->
+  <polyline points="1048,170 1072,170 1084,136 1099,204 1114,154 1124,170 1142,170"
+            fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Left Status Pill -->
+  <rect x="64" y="54" width="320" height="30" rx="15" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+  <circle cx="84" cy="69" r="5" fill="#22c55e"/>
+  <text x="98" y="74" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.2">
+    ZERO-DEPENDENCY · PYTHON STDLIB
+  </text>
+
+  <!-- Title -->
+  <text x="64" y="152" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="64" font-weight="800" letter-spacing="-1.5">
+    GitPulse
+  </text>
+
+  <!-- Subtitle -->
+  <text x="66" y="196" fill="#d4d4d8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="400">
+    Automated Pull Request Gate, Secret Scanner &amp; Release Summarizer
+  </text>
+
+  <!-- Accent Rule -->
+  <rect x="64" y="220" width="760" height="2" fill="url(#accentLine)"/>
+
+  <!-- Feature Pills Bottom Row -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">
+    <rect x="64" y="246" width="166" height="34" rx="6" fill="#161b22" stroke="#3f3f46" stroke-width="1"/>
+    <text x="147" y="268" fill="#ffffff" text-anchor="middle">MULTI-LANG AST</text>
+
+    <rect x="244" y="246" width="196" height="34" rx="6" fill="#161b22" stroke="#3f3f46" stroke-width="1"/>
+    <text x="342" y="268" fill="#ffffff" text-anchor="middle">SHANNON ENTROPY</text>
+
+    <rect x="454" y="246" width="176" height="34" rx="6" fill="#161b22" stroke="#3f3f46" stroke-width="1"/>
+    <text x="542" y="268" fill="#ffffff" text-anchor="middle">TEST RUNNER GATE</text>
+
+    <rect x="644" y="246" width="190" height="34" rx="6" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+    <text x="739" y="268" fill="#0b0d11" text-anchor="middle">3-TIER SUMMARY</text>
+  </g>
+</svg>

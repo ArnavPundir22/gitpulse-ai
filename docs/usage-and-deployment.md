@@ -70,6 +70,17 @@ Once installed, running a normal `git commit -m "..."` inside that repository au
 
 ## Mode 3: Local Web Review Console & Sandbox
 
+<table>
+  <tr>
+    <th width="50%">Clean Pass State</th>
+    <th width="50%">Blocked Secret State</th>
+  </tr>
+  <tr>
+    <td><img src="assets/ui-clean-pass.png" alt="Clean Pass Web Console" width="100%" /></td>
+    <td><img src="assets/ui-blocked-secret.png" alt="Blocked Secret Web Console" width="100%" /></td>
+  </tr>
+</table>
+
 Use the monochrome web dashboard to inspect working-tree changes, edit AI-drafted commit messages, test `Offline Mode`, and record `DAILY_LOG.md` entries:
 
 ```bash

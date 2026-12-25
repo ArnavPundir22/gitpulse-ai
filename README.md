@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/hero-banner.svg" alt="GitPulse Banner" width="100%" />
+
 # GitPulse
 
 **Automated Pull Request Gate, Pre-Commit Security Scanner & Release Summarizer**
@@ -32,6 +34,8 @@ Most commit helpers either trust AI prompts blindly or let credentials and broke
 ---
 
 ## How It Works
+
+![GitPulse 5-Stage Pipeline](docs/assets/pipeline-diagram.svg)
 
 ```mermaid
 flowchart LR
@@ -87,6 +91,19 @@ cp .env.example .env   # optional: add GEMINI_API_KEY
 ---
 
 ## Interactive Previews & Reference
+
+### Local Web Review Console — Live Captures
+
+<table>
+  <tr>
+    <th width="50%">Clean Feature — Ready to Commit (<code>PASS</code>)</th>
+    <th width="50%">Secret Leak — Blocked &amp; Redacted (<code>COMMIT BLOCKED</code>)</th>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/ui-clean-pass.png" alt="GitPulse Web Console Clean Pass" width="100%" /></td>
+    <td><img src="docs/assets/ui-blocked-secret.png" alt="GitPulse Web Console Blocked Secret" width="100%" /></td>
+  </tr>
+</table>
 
 <details>
 <summary><strong>Preview: What GitPulse Posts on a Pull Request (BLOCKED vs PASS)</strong></summary>

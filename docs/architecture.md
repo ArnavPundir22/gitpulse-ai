@@ -8,6 +8,8 @@ GitPulse is structured as a modular, installable Python package (`src/gitpulse/`
 
 ## High-Level Architecture
 
+![GitPulse Package Architecture](assets/architecture-map.svg)
+
 ```mermaid
 flowchart TB
     subgraph Entrypoints["Execution Modes (All Share One Core)"]

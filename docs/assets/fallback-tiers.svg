@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 310" width="1120" height="310" role="img" aria-label="3-Tier Resilient Summary Fallback Chain">
+  <defs>
+    <marker id="fa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <polygon points="0 1, 7 4, 0 7" fill="#0f172a"/>
+    </marker>
+    <marker id="fb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <polygon points="0 1, 7 4, 0 7" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="310" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="2"/>
+  <rect x="0" y="0" width="1120" height="44" rx="14" fill="#0f172a"/>
+  <rect x="0" y="24" width="1120" height="20" fill="#0f172a"/>
+  <text x="26" y="28" fill="#ffffff" font-family="-apple-system, sans-serif" font-size="15" font-weight="700">
+    3-TIER SUMMARY ENGINE &amp; FILE REFERENCE GUARDRAIL
+  </text>
+
+  <!-- Input -->
+  <rect x="26" y="76" width="188" height="194" rx="10" fill="#f8fafc" stroke="#0f172a" stroke-width="1.6"/>
+  <text x="120" y="106" fill="#0f172a" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700" text-anchor="middle">SANITIZED INPUT</text>
+  <text x="42" y="138" fill="#475569" font-family="ui-monospace, monospace" font-size="11.5">• masked_diff</text>
+  <text x="42" y="160" fill="#475569" font-family="ui-monospace, monospace" font-size="11.5">• changed_files</text>
+  <text x="42" y="182" fill="#475569" font-family="ui-monospace, monospace" font-size="11.5">• changed_functions</text>
+  <text x="42" y="204" fill="#475569" font-family="ui-monospace, monospace" font-size="11.5">• static warnings</text>
+  <text x="42" y="226" fill="#475569" font-family="ui-monospace, monospace" font-size="11.5">• test gate status</text>
+  <text x="42" y="252" fill="#0f172a" font-family="ui-monospace, monospace" font-size="11" font-weight="700">(No raw secrets)</text>
+
+  <line x1="214" y1="112" x2="254" y2="112" stroke="#0f172a" stroke-width="2" marker-end="url(#fa)"/>
+
+  <!-- Tier 1 -->
+  <rect x="256" y="70" width="234" height="86" rx="8" fill="#0f172a"/>
+  <text x="274" y="96" fill="#ffffff" font-family="ui-monospace, monospace" font-size="13" font-weight="700">TIER 1 · GEMINI FLASH</text>
+  <text x="274" y="118" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">Cloud REST API (15s timeout)</text>
+  <text x="274" y="138" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="11">Skipped if Offline Mode = ON</text>
+
+  <!-- Fallback 1 -> 2 -->
+  <line x1="373" y1="156" x2="373" y2="188" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#fb)"/>
+  <text x="383" y="176" fill="#64748b" font-family="ui-monospace, monospace" font-size="10.5">Offline / Timeout</text>
+
+  <!-- Tier 2 -->
+  <rect x="256" y="190" width="234" height="86" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="1.6"/>
+  <text x="274" y="216" fill="#0f172a" font-family="ui-monospace, monospace" font-size="13" font-weight="700">TIER 2 · LOCAL OLLAMA</text>
+  <text x="274" y="238" fill="#475569" font-family="ui-monospace, monospace" font-size="11">127.0.0.1:11434 · llama3.2:3b</text>
+  <text x="274" y="258" fill="#64748b" font-family="ui-monospace, monospace" font-size="11">12s timeout · zero internet</text>
+
+  <!-- Tier 1 & 2 -> Verifier -->
+  <line x1="490" y1="112" x2="560" y2="132" stroke="#0f172a" stroke-width="1.8" marker-end="url(#fa)"/>
+  <line x1="490" y1="232" x2="560" y2="176" stroke="#0f172a" stroke-width="1.8" marker-end="url(#fa)"/>
+
+  <!-- Tier 3 (below/parallel) -->
+  <rect x="562" y="196" width="252" height="80" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+  <text x="580" y="220" fill="#0f172a" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">TIER 3 · DETERMINISTIC</text>
+  <text x="580" y="242" fill="#475569" font-family="ui-monospace, monospace" font-size="11">git diff --stat + AST symbols</text>
+  <text x="580" y="260" fill="#16a34a" font-family="ui-monospace, monospace" font-size="11" font-weight="700">100% crash-proof fallback</text>
+  <line x1="490" y1="246" x2="560" y2="246" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#fb)"/>
+
+  <!-- Verifier Box -->
+  <rect x="562" y="70" width="252" height="106" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+  <text x="580" y="96" fill="#0f172a" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700">PATH VERIFICATION</text>
+  <text x="580" y="118" fill="#475569" font-family="-apple-system, sans-serif" font-size="12">Compares cited_files against</text>
+  <text x="580" y="136" fill="#475569" font-family="-apple-system, sans-serif" font-size="12">real Git changed_files list.</text>
+  <text x="580" y="158" fill="#dc2626" font-family="ui-monospace, monospace" font-size="11">Unmatched paths stripped!</text>
+
+  <!-- Final JSON -->
+  <line x1="814" y1="122" x2="854" y2="150" stroke="#0f172a" stroke-width="2" marker-end="url(#fa)"/>
+  <line x1="814" y1="236" x2="854" y2="196" stroke="#0f172a" stroke-width="2" marker-end="url(#fa)"/>
+
+  <rect x="856" y="84" width="236" height="178" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="974" y="112" fill="#14532d" font-family="ui-monospace, monospace" font-size="12.5" font-weight="700" text-anchor="middle">FINAL OUTPUT JSON</text>
+  <text x="874" y="142" fill="#166534" font-family="ui-monospace, monospace" font-size="11.5">• commit_msg (&lt;=72 chars)</text>
+  <text x="874" y="166" fill="#166534" font-family="ui-monospace, monospace" font-size="11.5">• daily_update</text>
+  <text x="874" y="190" fill="#166534" font-family="ui-monospace, monospace" font-size="11.5">• cited_files (verified)</text>
+  <text x="874" y="214" fill="#166534" font-family="ui-monospace, monospace" font-size="11.5">• risk_notes</text>
+  <text x="874" y="238" fill="#166534" font-family="ui-monospace, monospace" font-size="11.5">• provider + filtered</text>
+</svg>

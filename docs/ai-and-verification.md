@@ -8,6 +8,8 @@ After deterministic checks complete, `src/gitpulse/providers/summarizer.py` turn
 
 ## 3-Tier Fallback Chain
 
+![3-Tier Summary Engine](assets/fallback-tiers.svg)
+
 ```mermaid
 flowchart LR
     A["Input:<br/>masked_diff + AST Stats"] --> B{"offline == True<br/>or no GEMINI_API_KEY?"}

@@ -1,3 +1,5 @@
+![GitPulse Banner](assets/hero-banner.svg)
+
 # GitPulse Documentation
 
 Welcome to the **GitPulse** documentation hub. Everything here is written in clear, plain English—whether you are using GitPulse on your own repository for the first time, setting it up in GitHub Actions, or studying the code under the hood.
@@ -5,6 +7,8 @@ Welcome to the **GitPulse** documentation hub. Everything here is written in cle
 ---
 
 ## What Is GitPulse? (In 30 Seconds)
+
+![GitPulse 5-Stage Pipeline](assets/pipeline-diagram.svg)
 
 When developers push code or open Pull Requests on GitHub, three mistakes happen all the time:
 1. Someone accidentally commits an API key, password, or private key.

@@ -8,6 +8,8 @@ Every GitPulse run follows a strict **5-stage pipeline**. Deterministic rules al
 
 ## The 5-Stage Pipeline
 
+![GitPulse 5-Stage Pipeline](assets/pipeline-diagram.svg)
+
 ```text
 [Stage 1: Git Snapshot] ──▶ [Stage 2: Static & Syntax] ──▶ [Stage 3: Secret Masking] ──▶ [Stage 4: Test Gate] ──▶ [Stage 5: Summary + Gate]
 ```
@@ -42,6 +44,8 @@ Because comments (`# ...`, `// ...`, `/* ... */`) and string literals are ignore
 ---
 
 ### Stage 3: Secret Detection & Local Redaction (`scan_secrets_and_mask`)
+
+![Secret & Shannon Entropy Shield](assets/secret-shield.svg)
 
 GitPulse runs a **4-layer local credential scanner** across both diff hunks and changed file contents:
 
