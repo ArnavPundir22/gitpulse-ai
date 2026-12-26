@@ -532,6 +532,41 @@ class TestChecks(unittest.TestCase):
         self.assertTrue(ok_res["passed"])
         self.assertEqual(ok_res["findings"], [])
 
+    def test_jsx_slash_expressions_and_common_code_data_no_false_positive(self) -> None:
+        # JSX expressions like ({p.age}/{p.gender})</td> must not be misparsed as regexes.
+        jsx_src = (
+            "export const Card = ({ p }) => {\n"
+            "  const body = JSON.stringify({ password: cleanPass, token: data.token });\n"
+            "  return <td>{p.name} ({p.age}/{p.gender})</td>;\n"
+            "};\n"
+        )
+        repo = self.tmp_dir / "jsx_repo"
+        repo.mkdir()
+        _init_repo(repo)
+        (repo / "Card.jsx").write_text(jsx_src, encoding="utf-8")
+        (repo / "package.json").write_text(
+            '{\n  "devDependencies": {\n    "@vitejs/plugin-react": "^6.1.0"\n  }\n}\n',
+            encoding="utf-8",
+        )
+        (repo / "styles.css").write_text(
+            "@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700&display=swap');\n",
+            encoding="utf-8",
+        )
+        (repo / "records.csv").write_text(
+            '50,MALE,"Kashipur, Roorkee",Kitibhkusta,KAYACHIKITSA,"TRAYODASHANG GUGGULU-2TAB BD"\n'
+            '51,male,"Moh-Kayasthan,Chandpur,Bijnor",SHALYA,PARIKARTIKA,\n',
+            encoding="utf-8",
+        )
+        (repo / "export.py").write_text(
+            "path = os.path.join('opd', 'opd_patients_all.csv')\n",
+            encoding="utf-8",
+        )
+
+        res = run_all_checks(repo)
+        self.assertTrue(res["ast"]["passed"], msg=res["ast"]["syntax_errors"])
+        self.assertTrue(res["secrets"]["passed"], msg=res["secrets"]["findings"])
+        self.assertFalse(res["blocked"])
+
 
 if __name__ == "__main__":
     unittest.main()

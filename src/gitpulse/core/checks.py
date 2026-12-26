@@ -36,7 +36,6 @@ _ASSIGNMENT_RE = re.compile(
 _UNQUOTED_ASSIGNMENT_RE = re.compile(
     rf"""(?i)\b{_SECRET_KEY_RE}["']?\s*([:=])\s*([^\s"'`#,\n()\[\]{{}}]{{8,}})"""
 )
-_QUOTED_CANDIDATE_RE = re.compile(r"""(?:"([^"\n]{20,})"|'([^'\n]{20,})')""")
 _ENV_CANDIDATE_RE = re.compile(r"""(?:^|\s)[A-Z][A-Z0-9_]{2,}=([^\s'"]{20,})""")
 
 _HEX_HASH_RE = re.compile(r"^[0-9a-fA-F]{32}(?:[0-9a-fA-F]{8})?(?:[0-9a-fA-F]{24})?$")
@@ -47,15 +46,27 @@ _PATH_RE = re.compile(
     r"^/?(?:(?:[A-Za-z0-9._-]+/){2,}[A-Za-z0-9._-]*|[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\.[A-Za-z0-9]{1,10})$"
 )
 _CODE_FILENAME_RE = re.compile(
-    r"^[A-Za-z0-9._-]+\.(?:h|hpp|hxx|c|cpp|cc|cxx|py|js|mjs|cjs|ts|tsx|jsx|go|rs|java|json|md|txt|css|scss|html|svg|png|jpg|jpeg|webp|yml|yaml|toml|lock)$",
+    r"^[A-Za-z0-9._-]+\.(?:h|hpp|hxx|c|cpp|cc|cxx|py|js|mjs|cjs|ts|tsx|jsx|go|rs|java|json|csv|xml|zip|pdf|md|txt|css|scss|html|svg|png|jpg|jpeg|webp|yml|yaml|toml|lock)$",
     re.IGNORECASE,
 )
 _LOWER_IDENT_RE = re.compile(r"^[a-z0-9]+(?:[_-][a-z0-9]+)+$")
 _HTTP_HEADER_RE = re.compile(r"^[A-Z][A-Za-z]*(?:-[A-Z][A-Za-z]+)+$")
 _MIME_TYPE_RE = re.compile(r"^(?:application|text|image|audio|video)/[A-Za-z0-9.+-]+$")
-_PLAIN_URL_RE = re.compile(r"^https?://[^\s@]+$")
+_PLAIN_URL_RE = re.compile(r"^https?://[^/\s@]+(?:/[^\s]*)?$")
+_NPM_SCOPED_PKG_RE = re.compile(r"^@[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$")
+_UPPER_WORD_PATH_RE = re.compile(r"^[A-Z]+(?:/[A-Z]+)+$")
+_DATA_URI_RE = re.compile(
+    r"^data:[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+(?:;[A-Za-z0-9.=_-]+)*,", re.IGNORECASE
+)
+_DOTTED_IDENT_RE = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+$")
+_CODE_ASSIGN_EXTS = {
+    ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
+    ".py", ".java", ".go", ".rs", ".c", ".cc", ".cpp", ".cxx", ".h", ".hpp",
+}
 _TEMPLATE_BRACES_RE = re.compile(r"\{[A-Za-z0-9_.\[\]'\" ]+\}")
-_REGEX_LIKE_RE = re.compile(r"(?:^(?:\^|\(\?[imsx:=!<]|\[|\\[dwsb])|\{\d+(?:,\d*)?\}|\[[^\]]*\\[^\]]*\])")
+_REGEX_LIKE_RE = re.compile(
+    r"(?:^(?:\^|\(\?[imsx:=!<]|\[|\\[dwsb])|\{\d+(?:,\d*)?\}|\[[^\]]*\\[^\]]*\]|\\[sSdDwWbB]|<[^>]+>[^>]*</[a-zA-Z]+>)"
+)
 _TYPE_WORDS = {"none", "null", "false", "true", "undefined", "nil", "list", "dict", "set", "tuple", "str", "int", "float", "bool", "any", "object", '""', "''"}
 _PLACEHOLDER_HINTS = (
     "[redacted_secret]",
@@ -107,7 +118,11 @@ def _is_false_positive_entropy_candidate(val: str) -> bool:
         return True
     if _is_placeholder(val):
         return True
-    if _HEX_HASH_RE.match(val) or _UUID_RE.match(val):
+    if _HEX_HASH_RE.match(val) or _UUID_RE.match(val) or _DATA_URI_RE.match(val):
+        return True
+    if _NPM_SCOPED_PKG_RE.match(val) or _UPPER_WORD_PATH_RE.match(val):
+        return True
+    if ("," in val and "=" not in val) or re.match(r"^[A-Za-z]+-{1,2}$", val):
         return True
     if (_PATH_RE.match(val) or _CODE_FILENAME_RE.match(val) or _MIME_TYPE_RE.match(val)) and "=" not in val and ":" not in val:
         return True
@@ -120,6 +135,49 @@ def _is_false_positive_entropy_candidate(val: str) -> bool:
     if _PLAIN_URL_RE.match(val) and not any(p in val.lower() for p in ("key=", "token=", "secret=", "password=")):
         return True
     return False
+
+
+def _extract_quoted_values(line_text: str) -> list[str]:
+    """Extract balanced single/double quoted substrings left-to-right without bridging gaps."""
+    values: list[str] = []
+    n = len(line_text)
+    i = 0
+    while i < n:
+        ch = line_text[i]
+        if ch not in ('"', "'"):
+            i += 1
+            continue
+        if (
+            ch == "'"
+            and i > 0
+            and i + 1 < n
+            and line_text[i - 1].isalnum()
+            and line_text[i + 1].isalpha()
+        ):
+            i += 1
+            continue
+        quote = ch
+        j = i + 1
+        chars: list[str] = []
+        closed = False
+        while j < n:
+            c = line_text[j]
+            if c == "\\" and j + 1 < n:
+                chars.append(c)
+                chars.append(line_text[j + 1])
+                j += 2
+                continue
+            if c == quote:
+                closed = True
+                break
+            chars.append(c)
+            j += 1
+        if closed:
+            values.append("".join(chars))
+            i = j + 1
+        else:
+            i += 1
+    return values
 
 
 def _mask_preview(secret: str) -> str:
@@ -168,6 +226,7 @@ def _scan_line(
         if val and not _is_placeholder(val):
             record("secret_assignment", val)
 
+    is_code_file = PurePosixPath(file_name).suffix.lower() in _CODE_ASSIGN_EXTS
     for match in _UNQUOTED_ASSIGNMENT_RE.finditer(line_text):
         sep = match.group(1) or ""
         val = match.group(2) or ""
@@ -177,11 +236,16 @@ def _scan_line(
             continue
         if tail.startswith(("(", "[")):
             continue
+        # In source code object literals (`{ password: user.password, token: cleanPass }`),
+        # unquoted identifiers/property chains are variables rather than literal secrets.
+        if sep == ":" and is_code_file and re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$.]*", val):
+            continue
+        if _DOTTED_IDENT_RE.match(val) and len(val) < 28:
+            continue
         if val and not _is_placeholder(val):
             record("secret_assignment", val)
 
-    for match in _QUOTED_CANDIDATE_RE.finditer(line_text):
-        val = match.group(1) or match.group(2) or ""
+    for val in _extract_quoted_values(line_text):
         if (
             len(val) >= SECRET_MIN_LEN
             and not _is_false_positive_entropy_candidate(val)
@@ -387,7 +451,7 @@ _CONTROL_KEYWORDS = frozenset(
 _LOOP_KEYWORDS = frozenset({"for", "while", "do"})
 _BRACE_PAIRS = {"(": ")", "[": "]", "{": "}"}
 _CLOSING_TO_OPEN = {")": "(", "]": "[", "}": "{"}
-_REGEX_PREV_CHARS = set("=(,:![!&|?{};\n")
+_REGEX_PREV_CHARS = set("=(,:![!&|?{;\n")
 
 
 def _tokenize_brace_source(rel_path: str, source: str) -> tuple[list[tuple[str, str, int]], list[dict]]:
